@@ -58,6 +58,60 @@ export async function execute(
 }
 
 /**
+ * Tạo màn hình Bước 1/2 (Gate bắt buộc): nhắc người dùng tự đăng nhập Garena
+ * trước khi hiển thị nút tải tiện ích và mã liên kết.
+ */
+export function buildLoginGatePayload(userId: string, locale: SupportedLocale) {
+  const isEn = locale === 'en';
+
+  const textContent = isEn
+    ? [
+        '## 🔗 Step 1/2: Log in to Garena before downloading the extension',
+        'Open the official Delta Force page below and **finish logging in to your Garena account first**.',
+        '',
+        '> 🔒 **Why do this first?**',
+        '> Because you log in before downloading or installing the extension, DF Toolbox is not even on your browser while you type your password or verification code.',
+        '',
+        'Once you are logged in on Garena, click **✅ I’ve logged in** below to unlock your link code and extension download.',
+      ].join('\n')
+    : [
+        '## 🔗 Bước 1/2: Đăng nhập Garena trước khi tải tiện ích',
+        'Hãy mở trang Delta Force bên dưới và **đăng nhập tài khoản Garena xong xuôi trước**.',
+        '',
+        '> 🔒 **Vì sao phải đăng nhập trước?**',
+        '> Khi bạn đăng nhập xong rồi mới tải và cài tiện ích, tiện ích chưa hề có trên trình duyệt lúc bạn nhập mật khẩu hay mã xác nhận — nên không thể thấy thông tin đăng nhập của bạn.',
+        '',
+        'Đăng nhập xong trên trang Garena, bấm **✅ Tôi đã đăng nhập xong** bên dưới để nhận mã liên kết và nút tải tiện ích.',
+      ].join('\n');
+
+  const info = buildInfoContainer(textContent);
+
+  const mainRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setStyle(ButtonStyle.Link)
+      .setLabel(isEn ? '🌐 1. Open Garena & Log In' : '🌐 1. Mở Cổng Garena & Đăng Nhập')
+      .setURL('https://www.playdeltaforce.com/events/hq/vi/index.html'),
+    new ButtonBuilder()
+      .setStyle(ButtonStyle.Success)
+      .setCustomId(`df_link:logged_in:${userId}:${locale}`)
+      .setLabel(isEn ? '✅ I’ve logged in' : '✅ Tôi đã đăng nhập xong'),
+  );
+
+  const subRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setStyle(ButtonStyle.Secondary)
+      .setCustomId(`df_link:safety:${userId}:${locale}`)
+      .setLabel(isEn ? '🛡️ Is It Safe?' : '🛡️ Có An Toàn Không?'),
+    new ButtonBuilder()
+      .setStyle(ButtonStyle.Link)
+      .setLabel(isEn ? '💬 Support' : '💬 Hỗ Trợ')
+      .setURL(SUPPORT_DISCORD_INVITE),
+  );
+
+  return [...info.toJSON(), mainRow.toJSON(), subRow.toJSON()];
+}
+
+/**
  * Tạo payload trực quan, ngắn gọn cho quy trình liên kết Delta Force.
  * Gồm 1 Container (3 bước siêu gọn) + 2 ActionRows (Thao tác chính & Trợ giúp/Bảo mật).
  */
@@ -71,7 +125,7 @@ export function buildLinkPayload(code: string, userId: string, locale: Supported
         '',
         '1️⃣ **Log in to Garena first:** Open the Garena page and finish logging in before installing the extension',
         '2️⃣ **Install DF Toolbox** *(installed after login so it never touches your password or OTP)*',
-        '3️⃣ **Confirm link:** Click **Start Authorization** on DF Toolbox, paste the code, and confirm',
+        '3️⃣ **Confirm link:** Go back to the Delta Force page, press **F5 (refresh)** so the DF Toolbox panel appears at the bottom-right, click **Start Authorization**, paste the code, and confirm',
         '',
         '> 🔒 *Because you log in before installing the extension, neither the bot nor the extension can see your password or OTP. Unlink anytime via `/df unlink`.*',
       ].join('\n')
@@ -81,7 +135,7 @@ export function buildLinkPayload(code: string, userId: string, locale: Supported
         '',
         '1️⃣ **Đăng nhập Garena trước:** Mở cổng Garena, đăng nhập xong xuôi rồi mới làm bước 2',
         '2️⃣ **Cài tiện ích DF Toolbox** *(cài sau khi đã đăng nhập để tiện ích không bao giờ chạm tới mật khẩu/OTP)*',
-        '3️⃣ **Xác nhận liên kết:** Bấm **Bắt đầu Ủy quyền** trên DF Toolbox, dán mã trên và xác nhận',
+        '3️⃣ **Xác nhận liên kết:** Quay lại trang Delta Force, bấm **F5 (tải lại trang)** để khung DF Toolbox hiện ở góc dưới bên phải, rồi bấm **Bắt đầu Ủy quyền**, dán mã trên và xác nhận',
         '',
         '> 🔒 *Bạn tự đăng nhập trước khi cài tiện ích, nên bot và tiện ích không thể thấy mật khẩu hay OTP của bạn. Có thể hủy bất kỳ lúc nào bằng `/df unlink` (hoặc `/df hủy-liên-kết`).*',
       ].join('\n');
@@ -123,16 +177,15 @@ export function buildLinkPayload(code: string, userId: string, locale: Supported
   return [...info.toJSON(), mainRow.toJSON(), subRow.toJSON()];
 }
 
-/** Subcommand `start` — tạo claim code, reply ephemeral trực quan cho non-tech users */
+/** Subcommand `start` — hiện Bước 1/2 bắt buộc đăng nhập Garena trước khi cấp mã và nút tải */
 async function handleStart(
   interaction: ChatInputCommandInteraction,
-  database: Database.Database,
+  _database: Database.Database,
 ): Promise<void> {
   if (await requireGuild(interaction)) return;
 
-  const code = generateCode(database, interaction.user.id);
   const locale = resolveUserLocale({ locale: interaction.locale });
-  const components = buildLinkPayload(code, interaction.user.id, locale);
+  const components = buildLoginGatePayload(interaction.user.id, locale);
 
   await interaction.reply({
     components,
@@ -166,6 +219,16 @@ export async function handleLinkButton(
         : 'Bạn không thể thao tác trên bảng liên kết của người khác.',
       flags: MessageFlags.Ephemeral,
     });
+    return { handled: true };
+  }
+
+  // 0. Nút xác nhận đã đăng nhập Garena -> mở khóa Bước 2 (cấp mã liên kết + nút tải tiện ích)
+  if (action === 'logged_in') {
+    const newCode = generateCode(database, interaction.user.id);
+    const components = buildLinkPayload(newCode, interaction.user.id, locale);
+    await interaction.update({
+      components,
+    } as any);
     return { handled: true };
   }
 
