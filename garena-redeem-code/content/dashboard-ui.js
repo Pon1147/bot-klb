@@ -180,7 +180,17 @@
       }
 
       entry.classList.add(resultClass);
-      entry.innerHTML = `<span class="grd-log-icon">${icon}</span><span class="grd-log-code">${log.redeemCode || ''}</span><span class="grd-log-reason">${reasonText}</span>`;
+      // Dùng textContent thay vì innerHTML để tránh HTML injection từ chuỗi code/reason
+      for (const [cls, text] of [
+        ['grd-log-icon', icon],
+        ['grd-log-code', log.redeemCode || ''],
+        ['grd-log-reason', reasonText],
+      ]) {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        entry.appendChild(span);
+      }
       logsContainer.appendChild(entry);
     }
     logsContainer.scrollTop = logsContainer.scrollHeight;

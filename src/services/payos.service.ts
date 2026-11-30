@@ -47,6 +47,25 @@ export interface PayosWebhookPayload {
   signature: string;
 }
 
+let lastOrderTimestamp = 0;
+let orderSequence = 0;
+
+/**
+ * Sinh mã orderCode số nguyên dương duy nhất cho PayOS.
+ * Kết hợp timestamp mili-giây (13 chữ số) và số thứ tự tuần tự (3 chữ số: 000-999).
+ * Đảm bảo không trùng lặp khi có nhiều yêu cầu đồng thời trong cùng 1 mili-giây.
+ */
+export function generatePayosOrderCode(): number {
+  const now = Date.now();
+  if (now === lastOrderTimestamp) {
+    orderSequence = (orderSequence + 1) % 1000;
+  } else {
+    lastOrderTimestamp = now;
+    orderSequence = Math.floor(Math.random() * 10);
+  }
+  return now * 1000 + orderSequence;
+}
+
 /**
  * Kiểm tra xem bot đã được cấu hình đầy đủ thông tin kết nối PayOS chưa.
  */

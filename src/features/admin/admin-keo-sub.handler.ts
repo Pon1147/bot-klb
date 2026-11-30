@@ -17,7 +17,7 @@ import Database from 'better-sqlite3';
 import { SettingsService } from '../../services/settings.service.js';
 import { SupportedLocale } from '../../infrastructure/i18n/locale-resolver.js';
 import { t } from '../../infrastructure/i18n/i18n.service.js';
-import { createPayosPaymentLink } from '../../services/payos.service.js';
+import { createPayosPaymentLink, generatePayosOrderCode } from '../../services/payos.service.js';
 import { normalizeBankCode } from '../../utils/vietqr.utils.js';
 import {
   KEO_PACKAGES,
@@ -123,9 +123,7 @@ export async function handleAdminKeoSubButton(
 
     let order = getPendingOrderForGuild(db, guild.id, packageType);
     if (!order) {
-      const orderCode = Number(
-        `${Date.now().toString().slice(-8)}${Math.floor(1000 + Math.random() * 9000)}`,
-      );
+      const orderCode = generatePayosOrderCode();
       const expiresAt = Date.now() + 15 * 60 * 1000;
 
       const payosRes = await createPayosPaymentLink({

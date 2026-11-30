@@ -10,9 +10,12 @@ import {
 import Database from 'better-sqlite3';
 import {
   createPayosPaymentLink,
+  generatePayosOrderCode,
   isPayosConfigured,
   sanitizePayosDescription,
 } from '../../services/payos.service.js';
+
+export { generatePayosOrderCode };
 import { createDonation } from './payment.service.js';
 import { fetchVietQrImageBuffer } from '../../utils/vietqr.utils.js';
 import { EN_LOCALE } from '../../locales/en.js';
@@ -53,26 +56,6 @@ export const data = new SlashCommandBuilder()
       .setMaxLength(100)
       .setRequired(false),
   );
-
-let lastOrderTimestamp = 0;
-let orderSequence = 0;
-
-/**
- * Sinh mã orderCode số nguyên dương duy nhất cho PayOS.
- * Kết hợp timestamp mili-giây (13 chữ số) và số thứ tự tuần tự (3 chữ số: 000-999).
- * Đảm bảo 100% không trùng lặp khi có nhiều yêu cầu donate đồng thời trong cùng 1 mili-giây.
- * Giá trị sinh ra luôn nhỏ hơn Number.MAX_SAFE_INTEGER (9,007,199,254,740,991).
- */
-export function generatePayosOrderCode(): number {
-  const now = Date.now();
-  if (now === lastOrderTimestamp) {
-    orderSequence = (orderSequence + 1) % 1000;
-  } else {
-    lastOrderTimestamp = now;
-    orderSequence = Math.floor(Math.random() * 10);
-  }
-  return now * 1000 + orderSequence;
-}
 
 export async function execute(
   interaction: ChatInputCommandInteraction,
