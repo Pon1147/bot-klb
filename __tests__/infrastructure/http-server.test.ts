@@ -158,6 +158,36 @@ describe('http-server (Extension Relay & Health Check)', () => {
     expect(blockedData.error).toContain('Too many requests');
   });
 
+  it('POST /api/v1/auth/claim không bị bypass rate limit khi client spoof phần tử đầu của X-Forwarded-For', async () => {
+    (claimHandlerModule.handleClaim as jest.Mock).mockResolvedValue({
+      status: 200,
+      body: { ok: true },
+    });
+
+    for (let i = 0; i < 10; i++) {
+      const res = await fetch(`http://localhost:${port}/api/v1/auth/claim`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': `203.0.113.${i}, 198.51.100.99`,
+        },
+        body: JSON.stringify({ code: `S${i}`, openid: 'id', token: 'tok' }),
+      });
+      expect(res.status).toBe(200);
+    }
+
+    const blockedRes = await fetch(`http://localhost:${port}/api/v1/auth/claim`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-For': '203.0.113.250, 198.51.100.99',
+      },
+      body: JSON.stringify({ code: 'SPOOFED', openid: 'id', token: 'tok' }),
+    });
+
+    expect(blockedRes.status).toBe(429);
+  });
+
   it('GET đường dẫn không xác định trả về 404', async () => {
     const res = await fetch(`http://localhost:${port}/api/unknown`);
     expect(res.status).toBe(404);

@@ -86,9 +86,21 @@ export const payosWebhookRateLimiter = new SimpleRateLimiter(60_000, 60);
  * Trích xuất IP của client an toàn (hỗ trợ reverse proxy như Railway / Cloudflare).
  */
 function getClientIp(req: http.IncomingMessage): string {
+  // Ưu tiên IP thực do Cloudflare cung cấp nếu có
+  const cfIp = req.headers['cf-connecting-ip'];
+  if (typeof cfIp === 'string' && cfIp.trim()) {
+    return cfIp.trim();
+  }
+  // Lấy IP cuối cùng do reverse proxy (Railway) gắn vào, tránh bị client spoof phần tử đầu
   const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    const parts = forwarded
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
   }
   return req.socket.remoteAddress || 'unknown';
 }
@@ -378,7 +390,13 @@ export function createRequestHandler(client: Client): http.RequestListener {
           } else {
             // ─── B. Kiểm tra Đơn Quyên góp (Donation) ───
             const donation = getDonationByOrderCode(client.database, orderCode);
-            if (donation) {
+            const actualAmount = Number(webhookData.amount);
+            if (donation && (!Number.isFinite(actualAmount) || actualAmount < donation.amount)) {
+              // Chặn đánh dấu đã thanh toán nếu số tiền thực nhận nhỏ hơn số tiền đơn quyên góp
+              logger.warn(
+                `[PayOS] Đơn quyên góp #${orderCode} thanh toán thiếu tiền (kỳ vọng ${donation.amount} đ, thực nhận ${webhookData.amount} đ) — giữ trạng thái pending.`,
+              );
+            } else if (donation) {
               // Atomic update: Chỉ cập nhật và gửi DM nếu đơn đang ở trạng thái pending (chống duplicate webhook delivery)
               const wasUpdated = updateDonationStatus(client.database, orderCode, 'paid');
               if (wasUpdated) {
