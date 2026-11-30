@@ -329,4 +329,40 @@ describe('HttpServer PayOS Webhook', () => {
     expect(res.status).toBe(429);
     payosWebhookRateLimiter.reset();
   });
+
+  it('không đánh dấu paid và không gửi DM nếu số tiền thực nhận từ PayOS nhỏ hơn đơn donation', async () => {
+    const orderCode = 998881;
+    createDonation(db, {
+      order_code: orderCode,
+      user_id: 'donor_underpaid',
+      user_tag: 'DonorUnderpaid#9999',
+      guild_id: 'guild_1',
+      amount: 50000,
+      message: 'Underpaid test',
+      status: 'pending',
+      created_at: Date.now(),
+    });
+
+    const data = {
+      orderCode,
+      amount: 10000,
+      description: 'Underpaid donation',
+      code: '00',
+      desc: 'success',
+    };
+    const signature = generatePayosSignature(data, botConfig.payosChecksumKey);
+
+    mockUsersSend.mockClear();
+
+    const res = await fetch(`${baseUrl}/webhook/payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: '00', desc: 'success', data, signature }),
+    });
+
+    expect(res.status).toBe(200);
+    const donation = getDonationByOrderCode(db, orderCode);
+    expect(donation?.status).toBe('pending');
+    expect(mockUsersSend).not.toHaveBeenCalled();
+  });
 });
