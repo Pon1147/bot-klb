@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   generatePayosSignature,
+  generatePayosOrderCode,
   verifyPayosWebhook,
   createPayosPaymentLink,
   isPayosConfigured,
@@ -196,6 +197,16 @@ describe('payos.service', () => {
       (botConfig as any).payosClientId = origClientId;
       (botConfig as any).payosApiKey = origApiKey;
       (botConfig as any).payosChecksumKey = origKey;
+    });
+  });
+
+  describe('generatePayosOrderCode', () => {
+    it('sinh mã số nguyên dương duy nhất và an toàn', () => {
+      const c1 = generatePayosOrderCode();
+      const c2 = generatePayosOrderCode();
+      expect(Number.isSafeInteger(c1)).toBe(true);
+      expect(c1).toBeGreaterThan(0);
+      expect(c2).not.toBe(c1);
     });
   });
 });

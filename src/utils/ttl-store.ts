@@ -40,6 +40,10 @@ export class TTLStore<K extends string, V extends ExpiryEntry | TouchEntry> {
 
   /** Set an entry. Computes expiresAt from now + ttlMs if not provided. */
   set(key: K, value: V): void {
+    // Dọn lazy khi kích thước vượt ngưỡng 500 để tránh tích tụ RAM với các store không bật timer
+    if (this.store.size > 500) {
+      this.cleanupExpired();
+    }
     const entry = this.computeExpiry(value);
     this.store.set(key, entry);
   }

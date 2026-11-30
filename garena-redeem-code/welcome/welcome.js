@@ -1,4 +1,4 @@
-let extVersion = '1.19.0';
+let extVersion = '1.19.1';
 try {
   const manifest =
     typeof chrome !== 'undefined' && chrome?.runtime?.getManifest
