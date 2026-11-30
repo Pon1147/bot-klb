@@ -69,21 +69,21 @@ export function buildLinkPayload(code: string, userId: string, locale: Supported
         '## 🔗 Delta Force Account Linking',
         `🔑 Your code: **\`${code}\`** *(long-press code to copy • valid for 10 minutes)*`,
         '',
-        '1️⃣ Open Garena event page, log in normally',
-        '2️⃣ Install **DF Toolbox** extension',
-        '3️⃣ Click **Start Authorization** on DF Toolbox, paste code and confirm',
+        '1️⃣ **Log in to Garena first:** Open the Garena page and finish logging in before installing the extension',
+        '2️⃣ **Install DF Toolbox** *(installed after login so it never touches your password or OTP)*',
+        '3️⃣ **Confirm link:** Click **Start Authorization** on DF Toolbox, paste the code, and confirm',
         '',
-        '> 🔒 *Bot never asks for password/OTP. Unlink anytime via `/df unlink`.*',
+        '> 🔒 *Because you log in before installing the extension, neither the bot nor the extension can see your password or OTP. Unlink anytime via `/df unlink`.*',
       ].join('\n')
     : [
         '## 🔗 Liên kết tài khoản Delta Force',
         `🔑 Mã của bạn: **\`${code}\`** *(nhấn giữ mã để sao chép • hiệu lực 10 phút)*`,
         '',
-        '1️⃣ Mở cổng Garena, đăng nhập như bình thường',
-        '2️⃣ Cài tiện ích **DF Toolbox**',
-        '3️⃣ Bấm **Bắt đầu Ủy quyền** trên DF Toolbox, dán mã và xác nhận',
+        '1️⃣ **Đăng nhập Garena trước:** Mở cổng Garena, đăng nhập xong xuôi rồi mới làm bước 2',
+        '2️⃣ **Cài tiện ích DF Toolbox** *(cài sau khi đã đăng nhập để tiện ích không bao giờ chạm tới mật khẩu/OTP)*',
+        '3️⃣ **Xác nhận liên kết:** Bấm **Bắt đầu Ủy quyền** trên DF Toolbox, dán mã trên và xác nhận',
         '',
-        '> 🔒 *Bot không bao giờ hỏi mật khẩu/OTP. Hủy liên kết bất kỳ lúc nào bằng `/df unlink` (hoặc `/df hủy-liên-kết`).*',
+        '> 🔒 *Bạn tự đăng nhập trước khi cài tiện ích, nên bot và tiện ích không thể thấy mật khẩu hay OTP của bạn. Có thể hủy bất kỳ lúc nào bằng `/df unlink` (hoặc `/df hủy-liên-kết`).*',
       ].join('\n');
 
   const info = buildInfoContainer(textContent);
@@ -229,17 +229,15 @@ export async function handleLinkButton(
     const safetyText = isEn
       ? [
           '### 🛡️ Is DF Toolbox Safe?',
-          '• **Limited Scope**: The extension only operates on Delta Force event pages (`playdeltaforce.com`) and redeem pages (`redeem.df.garena.sg`). It **does not run on Garena SSO login pages** and has **no access** to Discord or any other external websites.',
-          '• **Zero Password Access**: You log in securely on Garena’s official auth portal. The bot & extension **never** touch, see, or store your password or OTP.',
-          '• **Encrypted Storage**: Authentication session data is encrypted when stored on our server.',
-          '• **Full Control**: You can revoke account link anytime via `/df unlink`.',
+          '• **Log in before installing:** When you log in to Garena first, the extension is not even installed or running while you type your password or OTP.',
+          '• **Limited scope:** It only runs on Delta Force event pages (`playdeltaforce.com`) and giftcode pages (`redeem.df.garena.sg`), with no access to Discord or other sites.',
+          '• **You stay in control:** Your session is encrypted when stored and you can unlink anytime via `/df unlink`.',
         ].join('\n')
       : [
           '### 🛡️ DF Toolbox Có An Toàn Không?',
-          '• **Phạm vi hoạt động**: Tiện ích chỉ hoạt động trên trang sự kiện Delta Force (`playdeltaforce.com`) và trang đổi mã (`redeem.df.garena.sg`). **Hoàn toàn không chạy trên trang đăng nhập SSO Garena** và không có quyền truy cập Discord hay bất kỳ trang web nào khác.',
-          '• **Tuyệt đối không đụng mật khẩu**: Bạn đăng nhập an toàn trực tiếp trên cổng Garena. Tiện ích và bot **tuyệt đối không bao giờ** thấy, hỏi hay lưu mật khẩu hoặc OTP.',
-          '• **Mã hóa khi lưu**: Dữ liệu phiên đăng nhập được mã hóa an toàn khi lưu trữ trên máy chủ.',
-          '• **Toàn quyền hủy**: Bạn có thể chủ động hủy liên kết bất kỳ lúc nào bằng lệnh `/df unlink`.',
+          '• **Đăng nhập trước khi cài:** Khi bạn đăng nhập Garena xong rồi mới cài tiện ích, tiện ích chưa hề chạy lúc bạn nhập mật khẩu hay OTP.',
+          '• **Chỉ chạy đúng trang game:** Tiện ích chỉ hoạt động trên trang sự kiện Delta Force (`playdeltaforce.com`) và trang đổi quà (`redeem.df.garena.sg`), không đụng tới Discord hay trang web nào khác.',
+          '• **Chủ động hủy bất kỳ lúc nào:** Phiên đăng nhập được mã hóa khi lưu và bạn có thể ngắt liên kết ngay bằng `/df unlink`.',
         ].join('\n');
 
     await interaction.reply({
@@ -264,12 +262,13 @@ async function handleStatus(
   if (binding) {
     const masked = maskString(binding.openid);
     const lastOk = binding.last_ok_at
-      ? `Last OK: ${binding.last_ok_at}`
-      : 'Chưa có request thành công';
+      ? `Lần hoạt động gần nhất: ${binding.last_ok_at}`
+      : 'Chưa có lượt tra cứu nào';
+    const statusLabel = binding.status === 'active' ? 'Đang hoạt động' : binding.status;
     const info = buildInfoContainer(
       `**Đã liên kết tài khoản Delta Force!**\n\n` +
         `OpenID: ${masked}\n` +
-        `Trạng thái: ${binding.status}\n` +
+        `Trạng thái: ${statusLabel}\n` +
         lastOk,
     );
     await sendReply(interaction, { components: info.toJSON() });
@@ -281,10 +280,10 @@ async function handleStatus(
   if (legacyToken) {
     const masked = maskString(legacyToken.openid);
     const info = buildInfoContainer(
-      `**Đã liên kết (legacy)**\n\n` +
+      `**Đã liên kết (phiên bản cũ)**\n\n` +
         `OpenID: ${masked}\n` +
         `Liên kết lúc: ${legacyToken.linked_at}\n\n` +
-        `> ⚠️ Bạn nên dùng \`/df link\` để cập nhật lên hệ thống mới.`,
+        `> ⚠️ Bạn nên chạy \`/df unlink\` rồi dùng \`/df link\` để cập nhật lên hệ thống mới.`,
     );
     await sendReply(interaction, { components: info.toJSON() });
     return;

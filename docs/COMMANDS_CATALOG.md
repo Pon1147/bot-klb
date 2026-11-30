@@ -46,12 +46,12 @@
 | `/df vault` | Sảnh Triển Lãm Đồ Đỏ — Kho báu vật phẩm quý hiếm đã rút quân an toàn & tổng định giá. | Red Item Trophy Hall — Showcase of rare treasures extracted & appraisal valuation. | `DF_ACCESS` | *Không có* |
 | `/df match` | Soi chi tiết kết quả 1 trận cụ thể (kèm gợi ý tự động 5 trận gần nhất). | Inspect detailed results of a specific match (with auto-suggested recent 5 matches). | `DF_ACCESS` | `match_id` |
 | `/df workshop` | Xem khuyến nghị sản xuất tối ưu tại Xưởng Căn Cứ Ngầm. | View optimal crafting recommendations at the Underground Base Workshop. | `DF_ACCESS` | *Không có* |
-| `/df market` | Tra cứu giá nguyên liệu thị trường & biên lợi nhuận chế tác bàn xưởng từ HQ API. | Check market commodity prices & workbench crafting profit margins from the HQ API. | `DF_ACCESS` | `item` |
+| `/df market` | Tra cứu giá nguyên liệu thị trường và lãi chế tạo tại xưởng từ Delta Force HQ. | Check market commodity prices & workbench crafting profit margins from the HQ API. | `DF_ACCESS` | `item` |
 | `/df unlink` | Hủy liên kết tài khoản Delta Force HQ khỏi tài khoản Discord của bạn. | Unlink your Delta Force HQ account from your Discord identity. | `DF_ACCESS` | *Không có* |
 | `/df help` | Hiển thị cẩm nang hướng dẫn sử dụng Bot Delta toàn tập. | Display the comprehensive user guide and help manual for Bot Delta. | `DF_ACCESS` | *Không có* |
 | `/df map` | Cẩm nang bản đồ, soi két sắt, lối rút quân & liên kết mô phỏng 3D tại deltaforcetools.gg. | Map tactical guides, safe locations, evacuation routes & 3D simulation links at deltaforcetools.gg. | `DF_ACCESS` | *Không có* |
 | `/df build` | Thư viện build súng meta Garena, lọc theo chế độ/loại súng & copy mã 1-chạm. | Garena meta weapon build library with mode/class filtering and 1-tap code copy. | `DF_ACCESS` | `weapon`, `mode` |
-| `/df giftcode` | Nhận 280 mã giftcode tân thủ và công cụ tự động nhận quà. | Get 200+ starter giftcodes and tools to auto-redeem rewards on Garena. | `DF_ACCESS` | *Không có* |
+| `/df giftcode` | Nhận danh sách mã giftcode tân thủ và tiện ích tự động nhận quà. | Get 200+ starter giftcodes and tools to auto-redeem rewards on Garena. | `DF_ACCESS` | *Không có* |
 | `/df code show` | Bảng mật mã két sắt 6 bản đồ hôm nay (tự động cập nhật mỗi sáng). | Today’s safe vault combination codes for all 6 maps (auto-updated daily). | `DF_ACCESS` | `page` |
 | `/df code status` | Kiểm tra trạng thái cập nhật mật mã két sắt hôm nay. | Check the status of today’s safe vault codes synchronization. | `DF_ACCESS` | *Không có* |
 | `/df code setchannel` | Cài đặt kênh tự động gửi mật mã két sắt 6 bản đồ mỗi ngày. | Set the channel to auto-receive daily 6-map safe vault codes. | `MANAGE_DF_CODE` | `channel*` |

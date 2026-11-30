@@ -33,7 +33,7 @@ export const VI_LOCALE = {
       1: {
         heading: '# Trung Tâm Trợ Giúp — Bot Delta',
         intro:
-          '**Bot Delta** là trợ lý Discord chuyên biệt cho game thủ **Delta Force (Server Garena)**.\n🌐 **Song ngữ tự động**: Hỗ trợ Tiếng Việt & English thích ứng theo ngôn ngữ client Discord.',
+          '**Bot Delta** là trợ lý Discord dành cho người chơi **Delta Force (Server Garena)**.\nBot tự động đổi giữa Tiếng Việt và English theo ngôn ngữ Discord của bạn.',
         step_title: '### 3 Bước khởi đầu cho tân binh:',
         step_1: '1. **`/df link`**: Nhận mã định danh & cài đặt tiện ích mở rộng **DF Toolbox**.',
         step_2:
@@ -55,20 +55,19 @@ export const VI_LOCALE = {
       4: {
         heading: '# Tiện Ích DF Toolbox & Liên Kết Tài Khoản',
         intro:
-          '**DF Toolbox** là tiện ích mở rộng (Chrome Extension) hỗ trợ đồng bộ dữ liệu game & tự động đổi Giftcode.',
-        features_title: '### Tính năng nổi bật:',
-        feature_1:
-          '• **Đổi 200+ Giftcode Garena tự động**: Tự quét & nhận quà toàn bộ code còn hạn chỉ với 1 click.',
+          '**DF Toolbox** là tiện ích mở rộng trên Chrome giúp liên kết tài khoản game và tự động nhập danh sách giftcode.',
+        features_title: '### Tiện ích này làm gì:',
+        feature_1: '• Tự động nhập danh sách giftcode Garena tân thủ có sẵn.',
         feature_2:
-          '• **Ủy quyền On-Demand minh bạch**: Người dùng chủ động xác nhận và kiểm tra tài khoản, mã hóa AES-256-GCM an toàn.',
-        feature_3:
-          '• **Cập nhật realtime**: Tự động đồng bộ lịch sử đấu và chiến tích sau mỗi trận rút quân.',
-        install_title: '### Hướng dẫn cài đặt tiện ích (PC, hoặc Orion iOS / Kiwi Android):',
-        install_1: '1. Bấm nút **[ Tải tiện ích ]** bên dưới để tải file `DF-Extension.zip`.',
-        install_2: '2. Giải nén file `.zip` vừa tải ra một thư mục trên máy tính.',
-        install_3:
-          '3. Mở trình duyệt Chrome/Edge -> Truy cập `chrome://extensions/` -> Bật **Developer mode**.',
-        install_4: '4. Chọn **Load unpacked** -> Trỏ đến thư mục vừa giải nén để hoàn tất.',
+          '• Chỉ gửi phiên đăng nhập khi bạn chủ động bấm xác nhận; không đụng tới mật khẩu hay OTP.',
+        feature_3: '• Lấy dữ liệu thống kê, lịch sử trận và kho đồ đỏ trực tiếp khi bạn gõ lệnh.',
+        install_title: '### Cách cài đặt an toàn (PC, hoặc Orion iOS / Kiwi Android):',
+        install_1:
+          '1. **Đăng nhập Garena trước:** Mở trang Delta Force HQ và đăng nhập xong xuôi trước khi cài tiện ích.',
+        install_2:
+          '2. Bấm nút **[ Tải tiện ích ]** bên dưới để tải file `DF-Extension.zip` và giải nén.',
+        install_3: '3. Mở Chrome/Edge -> vào `chrome://extensions/` -> bật **Developer mode**.',
+        install_4: '4. Chọn **Load unpacked** -> chọn thư mục vừa giải nén để hoàn tất.',
       },
       5: {
         heading: '# Thanh Toán VietQR & Quyên Góp (Donate)',
@@ -118,7 +117,7 @@ export const VI_LOCALE = {
       example: '/df build weapon:m4a1 mode:havoc',
     },
     'df.giftcode': {
-      desc: 'Nhận 280 mã giftcode tân thủ và công cụ tự động nhận quà.',
+      desc: 'Nhận danh sách mã giftcode tân thủ và tiện ích tự động nhận quà.',
       example: '/df giftcode',
     },
     'df.code.show': {
@@ -130,7 +129,7 @@ export const VI_LOCALE = {
       example: '/df code status',
     },
     'df.market': {
-      desc: 'Tra cứu giá nguyên liệu thị trường & biên lợi nhuận chế tác bàn xưởng từ HQ API.',
+      desc: 'Tra cứu giá nguyên liệu thị trường và lãi chế tạo tại xưởng từ Delta Force HQ.',
       example: '/df market item:titanium',
     },
     'df.workshop': {

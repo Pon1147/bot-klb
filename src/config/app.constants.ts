@@ -5,13 +5,12 @@
 
 // ===== Message Templates =====
 export const VOICE_CHANNEL_FULL_MESSAGE = 'Phòng thoại đã đầy (99 người).';
-export const INVALID_TOKEN_MESSAGE =
-  'Format token không hợp lệ. Token phải là chuỗi hex (40-64 ký tự).';
+export const INVALID_TOKEN_MESSAGE = 'Mã phiên không hợp lệ. Vui lòng chạy /df link để lấy lại.';
 export const INVALID_CLAIM_MESSAGE =
-  'Mã claim không hợp lệ hoặc đã hết hạn. Hãy dùng /df link để nhận mã mới.';
-export const SESSION_EXPIRED_MESSAGE = 'Session đã hết hạn. Dùng `/team-find` để bắt đầu lại.';
+  'Mã liên kết không hợp lệ hoặc đã hết hạn. Hãy dùng /df link để nhận mã mới.';
+export const SESSION_EXPIRED_MESSAGE = 'Phiên đã hết hạn. Dùng `/team` để bắt đầu lại.';
 export const CONTAINER_SESSION_EXPIRED_MESSAGE =
-  'Session edit đã hết hạn. Vui lòng bắt đầu lại với /container edit.';
+  'Phiên chỉnh sửa đã hết hạn. Vui lòng bắt đầu lại với /config container edit.';
 
 // ===== Timeouts (ms) =====
 export const CLAIM_CODE_TTL_MS = 10 * 60 * 1000; // 10 phút

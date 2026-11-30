@@ -226,8 +226,9 @@ describe('df-link.command', () => {
       expect(textDisplay).toBeDefined();
       expect(textDisplay?.content).toContain('ABC123');
       expect(textDisplay?.content).toContain('Liên kết tài khoản Delta Force');
-      expect(textDisplay?.content).toContain('Cài tiện ích **DF Toolbox**');
-      expect(textDisplay?.content).toContain('Bot không bao giờ hỏi mật khẩu/OTP');
+      expect(textDisplay?.content).toContain('Đăng nhập Garena trước');
+      expect(textDisplay?.content).toContain('Cài tiện ích DF Toolbox');
+      expect(textDisplay?.content).toContain('không thể thấy mật khẩu hay OTP');
 
       // Row 1 chứa 3 nút: Garena link, Download extension, Nút lấy mã mới
       const buttons1 = replyCall[0].components[1].components;
