@@ -1,4 +1,4 @@
-let extVersion = '1.19.1';
+let extVersion = '1.19.2';
 try {
   const manifest =
     typeof chrome !== 'undefined' && chrome?.runtime?.getManifest
@@ -15,14 +15,14 @@ const TRANSLATIONS = {
     badge_prefix: '🎉 CÀI ĐẶT THÀNH CÔNG · v',
     hero_title: 'Chào Mừng Bạn Đến Với <span>DF Toolbox</span>',
     hero_desc:
-      'Tiện ích hỗ trợ tự động hóa Delta Force: Cầu nối liên kết tài khoản Discord, tra cứu thị trường thời gian thực và tự động nhập giftcode Garena siêu tốc.',
+      'Tiện ích Chrome giúp bạn kết nối tài khoản Delta Force với Bot Delta trên Discord để xem chỉ số cá nhân và tự động nhập nhanh các mã quà tặng (giftcode) từ Garena.',
     tab_link: '1. Liên Kết Tài Khoản Bot',
     tab_redeem: '2. Tự Động Nhập Giftcode',
     tab_commands: '3. Danh Sách Lệnh Hot',
 
     link_step1_title: 'Lấy mã liên kết trên Discord',
     link_step1_desc:
-      'Mở kênh Discord có <strong>Bot Delta</strong>, gõ lệnh <code>/df link</code> (hoặc <code>/df liên-kết</code> nếu Discord dùng tiếng Việt). Bot sẽ phản hồi riêng (chỉ bạn nhìn thấy) kèm mã Claim 6 ký tự (ví dụ: <code>TAKCGF</code>, hiệu lực 10 phút):',
+      'Vào kênh Discord có <strong>Bot Delta</strong> và gõ lệnh <code>/df link</code> (hoặc <code>/df liên-kết</code> nếu Discord của bạn đang để tiếng Việt). Bot sẽ gửi một tin nhắn riêng (chỉ mình bạn nhìn thấy) kèm mã 6 ký tự dùng để xác nhận tài khoản, có hiệu lực trong 10 phút:',
     copy_btn: 'Sao chép',
     copied_btn: '✓ Đã chép!',
     copy_err: 'Lỗi copy!',
@@ -30,43 +30,45 @@ const TRANSLATIONS = {
     mock_time: 'Hôm nay lúc 14:30',
     mock_embed_tag: '🔐 Khởi tạo liên kết tài khoản Delta Force HQ',
     mock_embed_body: 'Mã liên kết xác thực (hiệu lực 10 phút):',
-    mock_claim_pill: 'Mã Claim: <span>TAKCGF</span>',
+    mock_claim_pill: 'Mã liên kết: <span>TAKCGF</span>',
     mock_embed_hint: 'Hãy mở trang web Delta Force HQ và nhập mã trên để hoàn tất.',
 
-    link_step2_title: 'Đăng nhập trang sự kiện Delta Force HQ',
+    link_step2_title: 'Mở trang sự kiện Delta Force và đăng nhập Garena trước',
     link_step2_desc:
-      'Truy cập trang web Delta Force HQ chính thức và tiến hành đăng nhập tài khoản Garena của bạn:',
+      'Bấm nút bên dưới để mở trang chính thức của Delta Force, sau đó tự đăng nhập tài khoản Garena của bạn như bình thường. Khi bạn chưa bấm nút xác nhận trên tiện ích, DF Toolbox hoàn toàn đứng yên và không bao giờ đụng tới mật khẩu hay mã xác nhận của bạn:',
     link_step2_btn: 'Mở Delta Force HQ (Garena) ↗',
     mock_hq_login: '👤 Đăng Nhập Garena ✓',
 
-    link_step3_title: 'Ủy quyền & Nhập mã trên tiện ích DF Toolbox',
+    link_step3_title: 'Nhập mã liên kết vào khung DF Toolbox',
     link_step3_desc:
-      'Bảng tiện ích <strong>DF Toolbox</strong> sẽ hiển thị ở góc dưới bên phải màn hình. Tiện ích mặc định tắt hoàn toàn thu thập dữ liệu; bạn bấm <strong>Bắt đầu Ủy quyền</strong>, dán mã Claim, tick xác nhận đồng thuận và bấm <strong>Xác nhận & Liên kết</strong>:',
-    mock_panel_status: '✓ Đã phát hiện phiên Garena (OpenID: 1002•••)',
+      'Sau khi đăng nhập xong trên trang web Delta Force, nhìn ở góc dưới bên phải màn hình sẽ thấy khung <strong>DF Toolbox</strong>. Bạn bấm <strong>Bắt đầu Ủy quyền</strong>, dán mã 6 ký tự vừa lấy ở Discord vào ô trống, tick vào ô đồng ý rồi bấm <strong>Xác nhận & Liên kết</strong>:',
+    mock_panel_status: '✓ Đã nhận diện tài khoản Garena (OpenID: 1002•••)',
     mock_panel_btn: 'Xác nhận & Liên kết',
     mock_panel_consent:
-      '☑ Tôi đồng ý gửi thông tin phiên tới Bot để tra cứu stats cho đến khi gõ /df unlink.',
+      '☑ Tôi đồng ý kết nối tài khoản Delta Force này với Bot Discord (có thể hủy bất kỳ lúc nào bằng /df unlink).',
     mock_panel_hint:
-      '<strong>🛡️ An toàn & Minh bạch:</strong> Tuyệt đối không lưu mật khẩu. Token lưu trữ mã hóa AES-256-GCM và có thể hủy bất kỳ lúc nào qua /df unlink.',
+      '<strong>🛡️ Vì sao an toàn?</strong> Bạn tự đăng nhập trực tiếp trên trang của Garena. Tiện ích không hỏi, không thấy và không lưu mật khẩu của bạn; bạn có thể ngắt kết nối bất cứ lúc nào bằng lệnh <code>/df unlink</code>.',
     tip_manual_link:
-      '💡 <em>Mẹo: Bạn cũng có thể mở icon DF Toolbox trên thanh tiện ích Chrome để dán mã Claim thủ công bất cứ lúc nào.</em>',
+      '💡 <em>Mẹo: Nếu chưa thấy khung ở góc màn hình, bạn có thể bấm vào biểu tượng DF Toolbox trên thanh công cụ Chrome để dán mã liên kết thủ công.</em>',
 
-    link_step4_title: 'Kiểm tra trạng thái & Trải nghiệm',
-    link_step4_desc: 'Quay lại Discord và gõ lại <code>/df link</code> để kiểm tra trạng thái:',
+    link_step4_title: 'Kiểm tra lại trên Discord và bắt đầu dùng',
+    link_step4_desc:
+      'Quay lại Discord và gõ lại lệnh <code>/df link</code> một lần nữa. Nếu bot báo đã liên kết thành công, bạn có thể dùng ngay các lệnh xem chỉ số và lịch sử đấu:',
     link_success_note:
-      '✅ Khi đã liên kết thành công, bạn sẽ xem được đầy đủ thống kê K/D, lịch sử trận đấu, sảnh đồ đỏ và bảng giá chợ Garena đồng bộ từ máy chủ Garena!',
+      '✅ Đã sẵn sàng! Thử ngay các lệnh: /df stats (xem K/D, rank), /df history (lịch sử trận đấu), /df vault (kho đồ đỏ) và /df market (giá chợ).',
 
-    redeem_step1_title: 'Ghim tiện ích lên thanh trình duyệt',
+    redeem_step1_title: 'Ghim tiện ích lên thanh trình duyệt cho dễ bấm',
     redeem_step1_desc:
-      'Nhấp vào biểu tượng <strong>Mảnh ghép (Extensions)</strong> ở góc trên bên phải Chrome, tìm <strong>DF Toolbox</strong> và bấm biểu tượng chiếc <strong>Ghim (Pin)</strong> để tiện sử dụng.',
-    redeem_step2_title: 'Lấy mã code hằng ngày từ Bot',
+      'Nhấp vào biểu tượng <strong>Mảnh ghép (Extensions)</strong> ở góc trên bên phải Chrome, tìm dòng <strong>DF Toolbox</strong> và bấm vào biểu tượng chiếc <strong>Ghim (Pin)</strong> để hiện sẵn nút tiện ích trên thanh công cụ.',
+    redeem_step2_title: 'Danh sách Giftcode đã được nạp sẵn',
     redeem_step2_desc:
-      'Bot tự động cào và cập nhật mật khẩu, mã code két sắt map mỗi sáng. Hãy dùng lệnh:',
-    redeem_step3_title: 'Mở trang nhập code & Bấm tự động',
-    redeem_step3_desc1: 'Truy cập trang đổi mã quà tặng chính thức của Garena:',
+      'DF Toolbox đã có sẵn danh sách hơn 200 mã quà tặng tân thủ của Garena, bạn không cần tự đi tìm từng mã. Nếu muốn tải file danh sách mã về máy để lưu hoặc gửi cho bạn bè, gõ lệnh này trên Discord:',
+    redeem_step3_title: 'Mở trang đổi quà của Garena và bấm tự động nhập',
+    redeem_step3_desc1:
+      'Bấm nút dưới đây để vào trang nhập giftcode chính thức của Garena (nhớ đăng nhập tài khoản Garena trên trang đó nếu được hỏi):',
     redeem_step3_btn: 'Mở Trang Đổi Code Garena ↗',
     redeem_step3_desc2:
-      'Mở popup <strong>DF Toolbox</strong>, dán danh sách mã code vào ô văn bản và bấm <strong>Bắt đầu tự động nhập</strong>. Tiện ích sẽ xử lý từng mã và báo cáo trạng thái thành công/thất bại theo thời gian thực:',
+      'Tiếp theo, bấm vào biểu tượng <strong>DF Toolbox</strong> ở góc trên bên phải trình duyệt và chọn <strong>Bắt đầu tự động nhập</strong> (chỉ cần dán thêm mã vào ô văn bản nếu bạn có mã mới ngoài danh sách có sẵn). Tiện ích sẽ lần lượt nhập từng mã giúp bạn và báo rõ mã nào nhận thành công:',
     mock_redeem_header: 'Tiện ích DF Toolbox — Auto Redeem',
     mock_redeem_status: '✓ Sẵn Sàng',
     mock_redeem_success1: 'Đã nhận quà thành công',
@@ -91,17 +93,17 @@ const TRANSLATIONS = {
     footer_p2:
       'Dự án mã nguồn mở cộng đồng độc lập, không liên kết với Garena hoặc Level Infinite · Tuyệt đối không can thiệp hay lưu trữ mật khẩu/OTP.',
 
-    legal_badge: '⚠️ MINH BẠCH PHÁP LÝ & BẢO MẬT',
-    legal_tagline: 'Minh bạch 100% · Mã nguồn mở · Tự nguyện ủy quyền',
-    legal_item1_title: 'Dự Án Độc Lập',
+    legal_badge: '⚠️ THÔNG TIN PHÁP LÝ & AN TOÀN',
+    legal_tagline: 'Mã nguồn mở · Chỉ gửi dữ liệu khi bạn xác nhận',
+    legal_item1_title: 'Dự Án Cộng Đồng',
     legal_item1_desc:
-      'Công cụ mã nguồn mở do cộng đồng phát triển, <strong>không liên kết hay được bảo trợ bởi TiMi, Level Infinite hoặc Garena</strong>.',
-    legal_item2_title: 'Không Đọc Mật Khẩu',
+      'Công cụ mã nguồn mở do cộng đồng phát triển, <strong>không liên kết với TiMi, Level Infinite hoặc Garena</strong>.',
+    legal_item2_title: 'Không Đụng Mật Khẩu',
     legal_item2_desc:
-      'Tiện ích <strong>tuyệt đối không can thiệp hay lưu mật khẩu/OTP</strong>. Chỉ mã hóa phiên (AES-256-GCM) khi bạn chủ động nhấn Bắt đầu Ủy quyền.',
-    legal_item3_title: 'Toàn Quyền Kiểm Soát',
+      'Bạn tự đăng nhập Garena trước khi bật tiện ích; DF Toolbox <strong>không thấy hay lưu mật khẩu và OTP</strong>.',
+    legal_item3_title: 'Hủy Bất Kỳ Lúc Nào',
     legal_item3_desc:
-      'Chạy cục bộ, mã unpacked kiểm tra trực tiếp. Bạn có thể hủy liên kết và xóa sạch dữ liệu bất kỳ lúc nào qua lệnh <code>/df unlink</code>.',
+      'Bạn có thể kiểm tra trực tiếp mã nguồn và ngắt liên kết, xóa phiên bất kỳ lúc nào qua lệnh <code>/df unlink</code>.',
     legal_link: 'Xem đầy đủ Chính Sách Quyền Riêng Tư (Privacy Policy) ↗',
   },
   en: {
@@ -109,14 +111,14 @@ const TRANSLATIONS = {
     badge_prefix: '🎉 INSTALLATION SUCCESSFUL · v',
     hero_title: 'Welcome to <span>DF Toolbox</span>',
     hero_desc:
-      'Delta Force automation utility: Discord account link bridge, real-time market tracker, and high-speed Garena gift code auto-redeemer.',
+      'A Chrome extension that connects your Delta Force account with Bot Delta on Discord to check your stats and auto-redeem Garena giftcodes.',
     tab_link: '1. Link Bot Account',
     tab_redeem: '2. Auto Redeem Giftcode',
     tab_commands: '3. Hot Commands List',
 
-    link_step1_title: 'Get authentication link code on Discord',
+    link_step1_title: 'Get your 6-character link code on Discord',
     link_step1_desc:
-      'Open any Discord channel with <strong>Bot Delta</strong> and run <code>/df link</code>. The bot will send an ephemeral message (only visible to you) with a 6-character Claim code (e.g. <code>TAKCGF</code>, valid for 10 minutes):',
+      'Open any Discord channel with <strong>Bot Delta</strong> and run <code>/df link</code>. The bot will send a private message (only visible to you) with a 6-character link code that stays valid for 10 minutes:',
     copy_btn: 'Copy',
     copied_btn: '✓ Copied!',
     copy_err: 'Copy error!',
@@ -124,42 +126,45 @@ const TRANSLATIONS = {
     mock_time: 'Today at 2:30 PM',
     mock_embed_tag: '🔐 Initialize Delta Force HQ Account Link',
     mock_embed_body: 'Authentication link code (valid for 10 minutes):',
-    mock_claim_pill: 'Claim Code: <span>TAKCGF</span>',
+    mock_claim_pill: 'Link Code: <span>TAKCGF</span>',
     mock_embed_hint: 'Open Delta Force HQ website and enter the code above to complete.',
 
-    link_step2_title: 'Log in to Delta Force HQ event page',
-    link_step2_desc: 'Visit the official Delta Force HQ website and log in to your Garena account:',
+    link_step2_title: 'Open Delta Force HQ and log in to Garena first',
+    link_step2_desc:
+      'Click the button below to open the official Delta Force site and log in to your Garena account as usual. Until you click the button inside the extension, DF Toolbox stays idle and never touches your password or verification code:',
     link_step2_btn: 'Open Delta Force HQ (Garena) ↗',
     mock_hq_login: '👤 Garena Login ✓',
 
-    link_step3_title: 'Authorize & Enter code in DF Toolbox extension',
+    link_step3_title: 'Paste the link code into the DF Toolbox panel',
     link_step3_desc:
-      'The <strong>DF Toolbox</strong> panel appears in the bottom-right corner. All collection is disabled by default; click <strong>Start Authorization</strong>, paste your Claim code, check explicit consent, and click <strong>Confirm & Link</strong>:',
-    mock_panel_status: '✓ Garena session detected (OpenID: 1002•••)',
+      'Once logged in on the Delta Force page, look at the bottom-right corner for the <strong>DF Toolbox</strong> panel. Click <strong>Start Authorization</strong>, paste your 6-character code from Discord, check the consent box, and click <strong>Confirm & Link</strong>:',
+    mock_panel_status: '✓ Garena account detected (OpenID: 1002•••)',
     mock_panel_btn: 'Confirm & Link',
     mock_panel_consent:
-      '☑ I agree to send session info to Bot for stats lookup until I run /df unlink.',
+      '☑ I agree to connect this Delta Force account with Bot Delta (unlink anytime via /df unlink).',
     mock_panel_hint:
-      '<strong>🛡️ Secure & Transparent:</strong> Zero password storage. Tokens are AES-256-GCM encrypted and revokable anytime via /df unlink.',
+      '<strong>🛡️ Why is this safe?</strong> You log in directly on Garena’s official site. The extension never asks for, sees, or stores your password, and you can disconnect anytime with <code>/df unlink</code>.',
     tip_manual_link:
-      '💡 <em>Tip: You can also click the DF Toolbox icon in Chrome toolbar to paste your Claim code manually anytime.</em>',
+      '💡 <em>Tip: If you don’t see the bottom-right panel, click the DF Toolbox icon in your Chrome toolbar to paste the link code manually.</em>',
 
-    link_step4_title: 'Verify Status & Enjoy',
-    link_step4_desc: 'Return to Discord and run <code>/df link</code> to verify status:',
+    link_step4_title: 'Confirm on Discord and start using commands',
+    link_step4_desc:
+      'Go back to Discord and run <code>/df link</code> again to confirm your account is connected. Once linked, you can use all personal stats and match commands:',
     link_success_note:
-      '✅ Once linked successfully, you can view your full K/D stats, match history, red vault showcase, and live Garena market prices synchronized from Garena servers!',
+      '✅ All set! Try /df stats (K/D & rank), /df history (recent matches), /df vault (red item showcase), and /df market (market prices).',
 
-    redeem_step1_title: 'Pin extension to browser toolbar',
+    redeem_step1_title: 'Pin the extension to your browser toolbar',
     redeem_step1_desc:
-      'Click the <strong>Puzzle icon (Extensions)</strong> at the top right of Chrome, find <strong>DF Toolbox</strong>, and click the <strong>Pin</strong> icon for easy access.',
-    redeem_step2_title: 'Get daily codes from Bot',
+      'Click the <strong>Puzzle icon (Extensions)</strong> in the top-right corner of Chrome, find <strong>DF Toolbox</strong>, and click the <strong>Pin</strong> icon so it stays easy to reach.',
+    redeem_step2_title: 'Starter giftcode list is already preloaded',
     redeem_step2_desc:
-      'The bot automatically scrapes and updates daily safe vault passwords every morning. Use command:',
-    redeem_step3_title: 'Open redemption page & Click auto-redeem',
-    redeem_step3_desc1: 'Visit the official Garena gift code redemption page:',
+      'DF Toolbox already comes with 200+ starter Garena giftcodes built in, so you do not need to hunt for them one by one. If you want to download the text file for yourself or friends, run this on Discord:',
+    redeem_step3_title: 'Open Garena’s redeem page and start auto-redeem',
+    redeem_step3_desc1:
+      'Click below to open Garena’s official giftcode redemption page (and log in to your Garena account there if prompted):',
     redeem_step3_btn: 'Open Garena Redeem Page ↗',
     redeem_step3_desc2:
-      'Open <strong>DF Toolbox</strong> popup, paste your list of codes into the text area, and click <strong>Start Auto-Redeem</strong>. The extension processes each code and reports real-time success/failure status:',
+      'Next, click the <strong>DF Toolbox</strong> icon in the top-right corner of your browser and press <strong>Start Auto-Redeem</strong> (only paste extra codes if you have new ones beyond the built-in list). It will enter each code for you and show which ones succeeded:',
     mock_redeem_header: 'DF Toolbox Extension — Auto Redeem',
     mock_redeem_status: '✓ Ready',
     mock_redeem_success1: 'Reward redeemed successfully',

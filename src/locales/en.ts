@@ -56,20 +56,21 @@ export const EN_LOCALE = {
       4: {
         heading: '# DF Toolbox & Account Linking',
         intro:
-          '**DF Toolbox** is a lightweight Chrome Extension for seamless game data sync & automated giftcode redemption.',
-        features_title: '### Key Highlights:',
-        feature_1:
-          '• **Auto-Claim 200+ Garena Giftcodes**: Automatically scans and redeems all active codes in 1 click.',
+          '**DF Toolbox** is a Chrome extension for linking your game account and auto-redeeming built-in Garena giftcodes.',
+        features_title: '### What it does:',
+        feature_1: '• Auto-redeems the preloaded starter Garena giftcode list.',
         feature_2:
-          '• **Transparent On-Demand Authorization**: Explicit user consent with masked account verification, secured with AES-256-GCM encryption.',
+          '• Sends your session only after you click confirm; never sees your password or OTP.',
         feature_3:
-          '• **Real-time Sync**: Keeps match history and extraction trophies up to date after every deployment.',
-        install_title: '### Quick Setup Guide (PC, or Orion iOS / Kiwi Android):',
-        install_1: '1. Click **[ Download Extension ]** below to download `DF-Extension.zip`.',
-        install_2: '2. Extract the downloaded `.zip` file into a local folder on your computer.',
+          '• Fetches your stats, match history, and red vault items directly when you run a command.',
+        install_title: '### Safe Setup Guide (PC, or Orion iOS / Kiwi Android):',
+        install_1:
+          '1. **Log in to Garena first:** Open Delta Force HQ and finish logging in before installing the extension.',
+        install_2:
+          '2. Click **[ Download Extension ]** below to download `DF-Extension.zip` and extract it.',
         install_3:
-          '3. Open Chrome/Edge -> Navigate to `chrome://extensions/` -> Enable **Developer mode**.',
-        install_4: '4. Click **Load unpacked** -> Select the extracted folder to complete setup.',
+          '3. Open Chrome/Edge -> go to `chrome://extensions/` -> enable **Developer mode**.',
+        install_4: '4. Click **Load unpacked** -> select the extracted folder to finish.',
       },
       5: {
         heading: '# VietQR Payments & Donations',
