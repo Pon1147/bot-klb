@@ -196,17 +196,17 @@ describe('df-link.command', () => {
   });
 
   describe('subcommand: start', () => {
-    it('nên sinh claim code và reply in-channel với button', async () => {
+    it('nên hiển thị Bước 1/2 bắt buộc đăng nhập Garena trước khi cấp mã và nút tải tiện ích', async () => {
       const interaction = createMockInteraction();
       await execute(interaction, mockDb);
 
-      expect(generateCode).toHaveBeenCalledWith(mockDb, '222');
+      expect(generateCode).not.toHaveBeenCalled();
       expect(mockCreateDm).not.toHaveBeenCalled();
       expect(mockDmSend).not.toHaveBeenCalled();
       expect(mockReply).toHaveBeenCalled();
     });
 
-    it('nên reply chứa claim code trong container và 2 action rows buttons trực quan, không spam file zip followUp', async () => {
+    it('nên reply chứa Gate đăng nhập Garena trước và 2 action rows buttons trực quan, không spam file zip followUp', async () => {
       const interaction = createMockInteraction();
       await execute(interaction, mockDb);
 
@@ -221,49 +221,79 @@ describe('df-link.command', () => {
       expect(replyCall[0].components[1].type).toBe(1); // ActionRow 1
       expect(replyCall[0].components[2].type).toBe(1); // ActionRow 2
 
-      // Tìm TextDisplay trong nested components
-      const textDisplay = infoComp.components?.find((c: any) => c.content?.includes('ABC123'));
+      const textDisplay = infoComp.components?.find((c: any) =>
+        c.content?.includes('Bước 1/2'),
+      );
       expect(textDisplay).toBeDefined();
-      expect(textDisplay?.content).toContain('ABC123');
-      expect(textDisplay?.content).toContain('Liên kết tài khoản Delta Force');
-      expect(textDisplay?.content).toContain('Đăng nhập Garena trước');
-      expect(textDisplay?.content).toContain('Cài tiện ích DF Toolbox');
-      expect(textDisplay?.content).toContain('không thể thấy mật khẩu hay OTP');
+      expect(textDisplay?.content).toContain('Đăng nhập Garena trước khi tải tiện ích');
+      expect(textDisplay?.content).toContain('tiện ích chưa hề có trên trình duyệt');
 
-      // Row 1 chứa 3 nút: Garena link, Download extension, Nút lấy mã mới
+      // Row 1: Mở cổng Garena + Nút xác nhận đã đăng nhập (chưa hiện nút tải extension)
       const buttons1 = replyCall[0].components[1].components;
-      expect(buttons1).toHaveLength(3);
+      expect(buttons1).toHaveLength(2);
       expect(buttons1[0].url).toContain('playdeltaforce.com');
-      expect(buttons1[1].custom_id).toBe('df_help:dl:222:vi');
-      expect(buttons1[2].custom_id).toBe('df_link:refresh:222:vi');
+      expect(buttons1[1].custom_id).toBe('df_link:logged_in:222:vi');
 
-      // Row 2 chứa 3 nút: Hướng dẫn điện thoại, Có an toàn không, Hỗ trợ
+      // Row 2: Có an toàn không, Hỗ trợ
       const buttons2 = replyCall[0].components[2].components;
-      expect(buttons2).toHaveLength(3);
-      expect(buttons2[0].custom_id).toBe('df_link:mobile:222:vi');
-      expect(buttons2[1].custom_id).toBe('df_link:safety:222:vi');
-      expect(buttons2[2].url).toContain('discord.gg');
+      expect(buttons2).toHaveLength(2);
+      expect(buttons2[0].custom_id).toBe('df_link:safety:222:vi');
+      expect(buttons2[1].url).toContain('discord.gg');
     });
 
-    it('hỗ trợ song ngữ English khi interaction có locale en-US', async () => {
+    it('khi bấm nút "✅ Tôi đã đăng nhập xong" (logged_in) mới sinh mã liên kết và hiện nút tải tiện ích', async () => {
+      const btnInteraction = {
+        customId: 'df_link:logged_in:222:vi',
+        user: { id: '222' },
+        locale: 'vi',
+        reply: jest.fn(),
+        update: jest.fn(),
+      } as any;
+
+      const res = await handleLinkButton(btnInteraction, mockDb);
+      expect(res.handled).toBe(true);
+      expect(generateCode).toHaveBeenCalledWith(mockDb, '222');
+      expect(btnInteraction.update).toHaveBeenCalled();
+
+      const updateCall = btnInteraction.update.mock.calls[0][0];
+      const infoComp = updateCall.components[0];
+      const textDisplay = infoComp.components?.find((c: any) => c.content?.includes('ABC123'));
+      expect(textDisplay?.content).toContain('ABC123');
+      expect(textDisplay?.content).toContain('Đăng nhập Garena trước');
+      expect(textDisplay?.content).toContain('Cài tiện ích DF Toolbox');
+
+      const buttons1 = updateCall.components[1].components;
+      expect(buttons1).toHaveLength(3);
+      expect(buttons1[1].custom_id).toBe('df_help:dl:222:vi');
+      expect(buttons1[2].custom_id).toBe('df_link:refresh:222:vi');
+    });
+
+    it('hỗ trợ song ngữ English khi interaction có locale en-US và mở khóa Bước 2 tiếng Anh', async () => {
       const interaction = createMockInteraction({ locale: 'en-US' });
       await execute(interaction, mockDb);
 
       const replyCall = mockReply.mock.calls[0];
       const infoComp = replyCall[0].components[0];
-      const textDisplay = infoComp.components?.find((c: any) => c.content?.includes('ABC123'));
-      expect(textDisplay?.content).toContain('Delta Force Account Linking');
-      expect(textDisplay?.content).toContain('Your code:');
+      const textDisplay = infoComp.components?.find((c: any) => c.content?.includes('Step 1/2'));
+      expect(textDisplay?.content).toContain('Log in to Garena before downloading');
 
       const buttons1 = replyCall[0].components[1].components;
-      expect(buttons1[0].label).toBe('🌐 1. Open Garena Page');
-      expect(buttons1[1].custom_id).toBe('df_help:dl:222:en');
-      expect(buttons1[1].label).toBe('📥 2. Download Extension');
-      expect(buttons1[2].label).toBe('🔄 Get New Code');
+      expect(buttons1[0].label).toBe('🌐 1. Open Garena & Log In');
+      expect(buttons1[1].custom_id).toBe('df_link:logged_in:222:en');
+      expect(buttons1[1].label).toBe('✅ I’ve logged in');
 
-      const buttons2 = replyCall[0].components[2].components;
-      expect(buttons2[0].label).toBe('📱 Mobile Guide');
-      expect(buttons2[1].label).toBe('🛡️ Is It Safe?');
+      // Mở khóa sang Bước 2 tiếng Anh
+      const btnEn = {
+        customId: 'df_link:logged_in:222:en',
+        user: { id: '222' },
+        locale: 'en-US',
+        reply: jest.fn(),
+        update: jest.fn(),
+      } as any;
+      await handleLinkButton(btnEn, mockDb);
+      const step2 = btnEn.update.mock.calls[0][0];
+      expect(step2.components[1].components[1].label).toBe('📥 2. Download Extension');
+      expect(step2.components[2].components[1].label).toBe('🛡️ Is It Safe?');
     });
   });
 

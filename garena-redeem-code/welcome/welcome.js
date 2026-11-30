@@ -38,10 +38,14 @@ const TRANSLATIONS = {
       'Bấm nút bên dưới để mở trang chính thức của Delta Force, sau đó tự đăng nhập tài khoản Garena của bạn như bình thường. Khi bạn chưa bấm nút xác nhận trên tiện ích, DF Toolbox hoàn toàn đứng yên và không bao giờ đụng tới mật khẩu hay mã xác nhận của bạn:',
     link_step2_btn: 'Mở Delta Force HQ (Garena) ↗',
     mock_hq_login: '👤 Đăng Nhập Garena ✓',
+    login_gate_label:
+      'Tôi đã mở trang Delta Force và đăng nhập xong tài khoản Garena (tick để mở khóa Bước 2, 3 & 4)',
+    login_gate_locked: '🔒 Bước 2, 3 & 4 đang tạm khóa để nhắc bạn đăng nhập Garena trước.',
+    login_gate_unlocked: '✓ Đã xác nhận đăng nhập Garena — bạn có thể làm tiếp Bước 2, 3 & 4 bên dưới.',
 
     link_step3_title: 'Nhập mã liên kết vào khung DF Toolbox',
     link_step3_desc:
-      'Sau khi đăng nhập xong trên trang web Delta Force, nhìn ở góc dưới bên phải màn hình sẽ thấy khung <strong>DF Toolbox</strong>. Bạn bấm <strong>Bắt đầu Ủy quyền</strong>, dán mã 6 ký tự vừa lấy ở Discord vào ô trống, tick vào ô đồng ý rồi bấm <strong>Xác nhận & Liên kết</strong>:',
+      'Quay lại tab Delta Force vừa đăng nhập và bấm <strong>F5 (tải lại trang)</strong> để khung <strong>DF Toolbox</strong> hiện ở góc dưới bên phải màn hình. Bạn bấm <strong>Bắt đầu Ủy quyền</strong>, dán mã 6 ký tự vừa lấy ở Discord vào ô trống, tick vào ô đồng ý rồi bấm <strong>Xác nhận & Liên kết</strong>:',
     mock_panel_status: '✓ Đã nhận diện tài khoản Garena (OpenID: 1002•••)',
     mock_panel_btn: 'Xác nhận & Liên kết',
     mock_panel_consent:
@@ -134,10 +138,14 @@ const TRANSLATIONS = {
       'Click the button below to open the official Delta Force site and log in to your Garena account as usual. Until you click the button inside the extension, DF Toolbox stays idle and never touches your password or verification code:',
     link_step2_btn: 'Open Delta Force HQ (Garena) ↗',
     mock_hq_login: '👤 Garena Login ✓',
+    login_gate_label:
+      'I have opened Delta Force HQ and finished logging in to Garena (check to unlock Steps 2, 3 & 4)',
+    login_gate_locked: '🔒 Steps 2, 3 & 4 are locked to remind you to log in to Garena first.',
+    login_gate_unlocked: '✓ Garena login confirmed — you can continue with Steps 2, 3 & 4 below.',
 
     link_step3_title: 'Paste the link code into the DF Toolbox panel',
     link_step3_desc:
-      'Once logged in on the Delta Force page, look at the bottom-right corner for the <strong>DF Toolbox</strong> panel. Click <strong>Start Authorization</strong>, paste your 6-character code from Discord, check the consent box, and click <strong>Confirm & Link</strong>:',
+      'Go back to the Delta Force tab you logged in on and press <strong>F5 (refresh the page)</strong> so the <strong>DF Toolbox</strong> panel appears in the bottom-right corner. Click <strong>Start Authorization</strong>, paste your 6-character code from Discord, check the consent box, and click <strong>Confirm & Link</strong>:',
     mock_panel_status: '✓ Garena account detected (OpenID: 1002•••)',
     mock_panel_btn: 'Confirm & Link',
     mock_panel_consent:
@@ -243,6 +251,40 @@ function setLanguage(lang) {
   try {
     localStorage.setItem('df_welcome_lang', currentLang);
   } catch (_) {}
+
+  syncLoginGateState();
+}
+
+function syncLoginGateState() {
+  const checkbox = document.getElementById('df-login-confirm');
+  const box = document.getElementById('loginGateBox');
+  const hint = document.getElementById('loginGateHint');
+  const lockedSteps = document.querySelectorAll('[data-requires-login]');
+  if (!checkbox || !box || !hint) return;
+
+  const unlocked = Boolean(checkbox.checked);
+  const t = TRANSLATIONS[currentLang] || TRANSLATIONS.vi;
+  box.classList.toggle('unlocked', unlocked);
+  hint.textContent = unlocked ? t.login_gate_unlocked : t.login_gate_locked;
+
+  lockedSteps.forEach((step) => {
+    step.classList.toggle('step-locked', !unlocked);
+    step.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+  });
+}
+
+const loginConfirmEl = document.getElementById('df-login-confirm');
+if (loginConfirmEl) {
+  try {
+    loginConfirmEl.checked = localStorage.getItem('df_welcome_login_confirmed') === '1';
+  } catch (_) {}
+
+  loginConfirmEl.addEventListener('change', () => {
+    try {
+      localStorage.setItem('df_welcome_login_confirmed', loginConfirmEl.checked ? '1' : '0');
+    } catch (_) {}
+    syncLoginGateState();
+  });
 }
 
 try {

@@ -136,6 +136,54 @@
               <li class="step-item">
                 <div class="step-num" aria-hidden="true">1</div>
                 <div class="step-body">
+                  <h3 data-i18n="link_step2_title">Mở trang sự kiện Delta Force và đăng nhập Garena trước</h3>
+                  <p data-i18n="link_step2_desc">
+                    Bấm nút bên dưới để mở trang chính thức của Delta Force, sau đó tự đăng nhập tài khoản Garena của bạn như bình thường. Khi bạn chưa bấm nút xác nhận trên tiện ích, DF Toolbox hoàn toàn đứng yên và không bao giờ đụng tới mật khẩu hay mã xác nhận của bạn:
+                  </p>
+                  <a
+                    href="https://www.playdeltaforce.com/events/hq/vi/index.html"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="action-btn link-btn"
+                  >
+                    <span aria-hidden="true">🌐</span>
+                    <span data-i18n="link_step2_btn">Mở Delta Force HQ (Garena) ↗</span>
+                  </a>
+
+                  <div class="mockup-frame browser-mockup" aria-hidden="true" inert>
+                    <div class="mockup-bar">
+                      <div class="mockup-dots"><i></i><i></i><i></i></div>
+                      <div class="browser-address">
+                        🔒 https://www.playdeltaforce.com/events/hq/vi/index.html
+                      </div>
+                    </div>
+                    <div class="browser-preview">
+                      <div class="hq-header-sim">
+                        <div class="hq-logo">DELTA FORCE <span>HQ</span></div>
+                        <div class="hq-login-btn" data-i18n="mock_hq_login">
+                          👤 Đăng Nhập Garena ✓
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="login-gate-box" id="loginGateBox">
+                    <label class="login-gate-check" for="df-login-confirm">
+                      <input type="checkbox" id="df-login-confirm" />
+                      <span data-i18n="login_gate_label">
+                        Tôi đã mở trang Delta Force và đăng nhập xong tài khoản Garena (tick để mở khóa Bước 2, 3 &amp; 4)
+                      </span>
+                    </label>
+                    <p class="login-gate-hint" id="loginGateHint" data-i18n="login_gate_locked">
+                      🔒 Bước 2, 3 &amp; 4 đang tạm khóa để nhắc bạn đăng nhập Garena trước.
+                    </p>
+                  </div>
+                </div>
+              </li>
+
+              <li class="step-item step-locked" data-requires-login>
+                <div class="step-num" aria-hidden="true">2</div>
+                <div class="step-body">
                   <h3 data-i18n="link_step1_title">Lấy mã liên kết trên Discord</h3>
                   <p data-i18n="link_step1_desc">
                     Mở kênh Discord có <strong>Bot Delta</strong>, gõ lệnh dưới đây (hoặc
@@ -190,51 +238,14 @@
                 </div>
               </li>
 
-              <li class="step-item">
-                <div class="step-num" aria-hidden="true">2</div>
-                <div class="step-body">
-                  <h3 data-i18n="link_step2_title">Đăng nhập trang sự kiện Delta Force HQ</h3>
-                  <p data-i18n="link_step2_desc">
-                    Truy cập trang web Delta Force HQ chính thức và tiến hành đăng nhập tài khoản
-                    Garena của bạn:
-                  </p>
-                  <a
-                    href="https://www.playdeltaforce.com/events/hq/vi/index.html"
-                    target="_blank"
-                    rel="noreferrer"
-                    class="action-btn link-btn"
-                  >
-                    <span aria-hidden="true">🌐</span>
-                    <span data-i18n="link_step2_btn">Mở Delta Force HQ (Garena) ↗</span>
-                  </a>
-
-                  <div class="mockup-frame browser-mockup" aria-hidden="true" inert>
-                    <div class="mockup-bar">
-                      <div class="mockup-dots"><i></i><i></i><i></i></div>
-                      <div class="browser-address">
-                        🔒 https://www.playdeltaforce.com/events/hq/vi/index.html
-                      </div>
-                    </div>
-                    <div class="browser-preview">
-                      <div class="hq-header-sim">
-                        <div class="hq-logo">DELTA FORCE <span>HQ</span></div>
-                        <div class="hq-login-btn" data-i18n="mock_hq_login">
-                          👤 Đăng Nhập Garena ✓
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </li>
-
-              <li class="step-item">
+              <li class="step-item step-locked" data-requires-login>
                 <div class="step-num" aria-hidden="true">3</div>
                 <div class="step-body">
                   <h3 data-i18n="link_step3_title">Ủy quyền & Nhập mã trên tiện ích DF Toolbox</h3>
                   <p data-i18n="link_step3_desc">
-                    Bảng tiện ích <strong>DF Toolbox</strong> xuất hiện ở góc dưới bên phải màn
-                    hình. Tiện ích mặc định tắt hoàn toàn thu thập dữ liệu; bạn bấm
-                    <strong>Bắt đầu Ủy quyền</strong>, dán mã Claim, tick xác nhận đồng thuận và bấm
+                    Quay lại tab Delta Force vừa đăng nhập và bấm <strong>F5 (tải lại trang)</strong>
+                    để khung <strong>DF Toolbox</strong> hiện ở góc dưới bên phải màn hình. Bạn bấm
+                    <strong>Bắt đầu Ủy quyền</strong>, dán mã 6 ký tự vào ô trống, tick đồng ý và bấm
                     <strong>Xác nhận & Liên kết</strong>:
                   </p>
 
@@ -269,7 +280,7 @@
                 </div>
               </li>
 
-              <li class="step-item">
+              <li class="step-item step-locked" data-requires-login>
                 <div class="step-num" aria-hidden="true">4</div>
                 <div class="step-body">
                   <h3 data-i18n="link_step4_title">Kiểm tra trạng thái & Trải nghiệm</h3>
