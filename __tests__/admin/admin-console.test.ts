@@ -35,6 +35,7 @@ import {
 } from '../../src/features/admin/admin-console.handler.js';
 import { execute as executeAdminCommand, data as adminData } from '../../src/features/admin/admin.command.js';
 import { GuildSettings } from '../../src/types/settings.types.js';
+import { COLORS } from '../../src/config/container.variables.js';
 import { SettingsService, setSettingsService } from '../../src/services/settings.service.js';
 
 describe('Admin Console V2 (Dashboard)', () => {
@@ -130,6 +131,14 @@ describe('Admin Console V2 (Dashboard)', () => {
     },
   };
 
+  // Gom toàn bộ text hiển thị (cả TextDisplay lẻ lẫn trong Section) của Container
+  interface ConsoleNode {
+    content?: string;
+    components?: { content?: string }[];
+  }
+  const allText = (inner: ConsoleNode[]): string =>
+    inner.flatMap((c) => (c.components ? c.components.map((x) => x.content ?? '') : [c.content ?? ''])).join('\n');
+
   describe('Builder: buildAdminConsoleContainer', () => {
     it('Render Container V2 với đầy đủ thông tin hiện trạng', () => {
       const result = buildAdminConsoleContainer(mockGuild, mockSettings, 'user-caller', 'vi');
@@ -138,6 +147,8 @@ describe('Admin Console V2 (Dashboard)', () => {
       const json = result.toJSON() as any[];
       expect(json).toHaveLength(1);
       expect(json[0].type).toBe(ComponentType.Container);
+      // Viền màu nhận diện nằm ở cấp Container (không phải Separator)
+      expect(json[0].accent_color).toBe(COLORS.DF);
 
       const inner = json[0].components;
       // Header section với nút Refresh
@@ -145,9 +156,12 @@ describe('Admin Console V2 (Dashboard)', () => {
       expect(inner[0].components[0].content).toContain('Bảng Điều Khiển Máy Chủ');
       expect(inner[0].accessory.custom_id).toBe('admin_console:refresh:user-caller');
 
-      // Tóm tắt hiện trạng
-      const statusText = inner[2].content;
-      expect(statusText).toContain('<@owner-456>');
+      // Dòng chủ server + mốc cập nhật (timestamp Discord)
+      expect(inner[2].content).toContain('<@owner-456>');
+      expect(inner[2].content).toMatch(/Cập nhật lúc <t:\d+:t>/);
+
+      // Hiện trạng nằm trong từng section
+      const statusText = allText(inner);
       expect(statusText).toContain('<@&111111111111111111>');
       expect(statusText).toContain('<#123456789012345678>');
       expect(statusText).toContain('🟢 Đang Bật');
@@ -158,7 +172,8 @@ describe('Admin Console V2 (Dashboard)', () => {
         (s: any) => s.accessory?.custom_id?.startsWith('admin_console:notices_hub'),
       );
       expect(noticesSection).toBeDefined();
-      expect(noticesSection.accessory.label).toContain('Cài Đặt');
+      // Đã cấu hình → nút "Chỉnh Sửa" (Secondary)
+      expect(noticesSection.accessory.label).toBe('Chỉnh Sửa');
       expect(noticesSection.accessory.style).toBe(ButtonStyle.Secondary);
     });
 
@@ -174,16 +189,19 @@ describe('Admin Console V2 (Dashboard)', () => {
       const json = result.toJSON() as any[];
       const inner = json[0].components;
 
-      const statusText = inner[2].content;
+      const statusText = allText(inner);
       expect(statusText).toContain('Chưa gán');
       expect(statusText).toContain('Chưa đặt kênh');
       expect(statusText).toContain('Chưa cài đặt');
+      expect(statusText).toContain('⚠️');
 
+      // Chưa cấu hình → nút "Thiết Lập" nổi bật (Primary)
       const noticesSection = inner.find(
         (s: any) => s.accessory?.custom_id?.startsWith('admin_console:notices_hub'),
       );
       expect(noticesSection).toBeDefined();
-      expect(noticesSection.accessory.style).toBe(ButtonStyle.Secondary);
+      expect(noticesSection.accessory.label).toBe('Thiết Lập');
+      expect(noticesSection.accessory.style).toBe(ButtonStyle.Primary);
     });
 
     it('Triệt tiêu lỗi @vai-trò-chưa-rõ khi role hoặc channel bị xóa khỏi máy chủ', () => {
@@ -199,7 +217,7 @@ describe('Admin Console V2 (Dashboard)', () => {
 
       const result = buildAdminConsoleContainer(mockGuild, deletedSettings, 'user-caller', 'vi');
       const json = result.toJSON() as any[];
-      const statusText = json[0].components[2].content;
+      const statusText = allText(json[0].components);
 
       // Không được chứa tag rác
       expect(statusText).not.toContain('<@&999999999999999999>');
@@ -209,14 +227,14 @@ describe('Admin Console V2 (Dashboard)', () => {
       expect(statusText).toContain('Chưa đặt kênh');
     });
 
-    it('Tất cả nút hành động cấu hình đều dùng ButtonStyle.Secondary (Dark Grey)', () => {
+    it('Nút cấu hình: phân vùng đã cài dùng Secondary, phân vùng còn thiếu dùng Primary', () => {
       const result = buildAdminConsoleContainer(mockGuild, mockSettings, 'user-caller', 'vi');
       const json = result.toJSON() as any[];
       const sections = json[0].components.filter((c: any) => c.type === ComponentType.Section && c.accessory);
 
       // Section 0 là Refresh (Secondary)
       expect(sections[0].accessory.style).toBe(ButtonStyle.Secondary);
-      // Các Section cấu hình: Roles, DF Codes, Notices Hub, VietQR, Keo (đều Secondary)
+      // Các Section cấu hình: Roles, DF Codes, Notices Hub, VietQR, Keo
       const configSections = sections.filter((s: any) =>
         s.accessory?.custom_id?.startsWith('admin_console:roles:') ||
         s.accessory?.custom_id?.startsWith('admin_console:code_channel:') ||
@@ -225,8 +243,81 @@ describe('Admin Console V2 (Dashboard)', () => {
         s.accessory?.custom_id?.startsWith('admin_console:keo:'),
       );
       expect(configSections).toHaveLength(5);
+      // mockSettings đã cài đủ 4 phân vùng đầu, chưa có cấu hình Kéo Lão Bản
       configSections.forEach((s: any) => {
-        expect(s.accessory.style).toBe(ButtonStyle.Secondary);
+        const isKeo = s.accessory.custom_id.startsWith('admin_console:keo:');
+        expect(s.accessory.style).toBe(isKeo ? ButtonStyle.Primary : ButtonStyle.Secondary);
+      });
+    });
+
+    describe('Dòng bản quyền Kéo Lão Bản trên màn chính', () => {
+      const keoSettings: GuildSettings = {
+        ...mockSettings,
+        keo: {
+          enabled: true,
+          ticketCategoryId: null,
+          dispatchChannelId: '123456789012345678',
+          workerRoleId: '111111111111111111',
+        },
+      };
+      const keoSection = (inner: { accessory?: { custom_id?: string } }[]) =>
+        inner.find((c) => c.accessory?.custom_id?.startsWith('admin_console:keo:')) as {
+          components: { content: string }[];
+          accessory: { label: string; style: number };
+        };
+      const build = (settings: GuildSettings, locale: 'vi' | 'en', db?: Database.Database) =>
+        (buildAdminConsoleContainer(mockGuild, settings, 'user-caller', locale, db).toJSON() as {
+          components: { accessory?: { custom_id?: string } }[];
+        }[])[0].components;
+
+      it('Không truyền db → không hiện dòng bản quyền, giữ nguyên hành vi cũ', () => {
+        const sec = keoSection(build(keoSettings, 'vi'));
+        expect(sec.components[0].content).not.toContain('Bản quyền');
+        expect(sec.accessory.style).toBe(ButtonStyle.Secondary);
+      });
+
+      it('Còn hạn → hiện ngày hết hạn, huy hiệu ✅, nút Chỉnh Sửa', () => {
+        const db = new Database(':memory:');
+        initializeSubscriptionTables(db);
+        subscriptionService.activateTrial(db, 'guild-123');
+
+        const sec = keoSection(build(keoSettings, 'vi', db));
+        expect(sec.components[0].content).toMatch(/Bản quyền: 🟢 Còn hạn \(hết hạn <t:\d+:R>\)/);
+        expect(sec.components[0].content).toContain('✅');
+        expect(sec.accessory.label).toBe('Chỉnh Sửa');
+        expect(sec.accessory.style).toBe(ButtonStyle.Secondary);
+        db.close();
+      });
+
+      it('Hết hạn / chưa kích hoạt → ⚠️ và nút Thiết Lập nổi bật dù đã chọn kênh và vai trò', () => {
+        const db = new Database(':memory:');
+        initializeSubscriptionTables(db);
+
+        const sec = keoSection(build(keoSettings, 'vi', db));
+        expect(sec.components[0].content).toContain('Bản quyền: 🔴 Hết hạn / Chưa kích hoạt');
+        expect(sec.components[0].content).toContain('⚠️');
+        expect(sec.accessory.label).toBe('Thiết Lập');
+        expect(sec.accessory.style).toBe(ButtonStyle.Primary);
+        db.close();
+      });
+
+      it('Chưa có bảng bản quyền (legacy) → hiện Không giới hạn, không lỗi', () => {
+        const db = new Database(':memory:');
+
+        const sec = keoSection(build(keoSettings, 'vi', db));
+        expect(sec.components[0].content).toContain('Bản quyền: 🟢 Không giới hạn');
+        expect(sec.accessory.style).toBe(ButtonStyle.Secondary);
+        db.close();
+      });
+
+      it('Locale en → chuỗi bản quyền hoàn toàn tiếng Anh (không lẫn tiếng Việt từ service)', () => {
+        const db = new Database(':memory:');
+        initializeSubscriptionTables(db);
+
+        const content = keoSection(build(keoSettings, 'en', db)).components[0].content;
+        expect(content).toContain('License: 🔴 Expired / Not activated');
+        expect(content).not.toContain('Hết hạn');
+        db.close();
       });
     });
 

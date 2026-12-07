@@ -39,6 +39,7 @@ export async function execute(
     settings,
     interaction.user.id,
     locale,
+    db,
   );
   const footerRow = buildAdminConsoleFooterRow(interaction.user.id, locale);
 

@@ -20,6 +20,8 @@ import { buildLivePreviewContainer } from '../container/container-builders.js';
 import { MAX_CONTAINER_TEXT_LENGTH, MEDIA_URL_PLACEHOLDER } from '../../config/app.constants.js';
 import { BOT_VERSION } from '../../config/version.js';
 import { SUPPORT_DISCORD_INVITE } from '../../config/branding.config.js';
+import { checkSubscriptionEntitlement } from '../subscription/subscription.service.js';
+import type Database from 'better-sqlite3';
 
 export type NoticeType = 'welcome' | 'leave' | 'booster';
 
@@ -53,6 +55,7 @@ export function buildAdminConsoleContainer(
   settings: GuildSettings,
   callerUserId: string,
   locale: SupportedLocale = 'vi',
+  db?: Database.Database,
 ): BuildContainerResult {
   const isEn = locale === 'en';
 
@@ -88,31 +91,60 @@ export function buildAdminConsoleContainer(
       ? '*Not configured*'
       : '*Chưa đặt kênh*';
 
-  const vietqrInfo =
-    settings.vietqr?.bankId && settings.vietqr?.accountNo
-      ? `${settings.vietqr.bankId} • ${settings.vietqr.accountNo}`
-      : isEn
-        ? '*Not configured*'
-        : '*Chưa cài đặt*';
+  const vietqrOk = !!(settings.vietqr?.bankId && settings.vietqr?.accountNo);
+  const vietqrInfo = vietqrOk
+    ? `${settings.vietqr?.bankId} • ${settings.vietqr?.accountNo}`
+    : isEn
+      ? '*Not configured*'
+      : '*Chưa cài đặt*';
 
   const keoConfig = settings.keo;
-  const keoDispatchTag = resolveChannelTag(guild, keoConfig?.dispatchChannelId);
-  const keoWorkerRoleTag = resolveRoleTag(guild, keoConfig?.workerRoleId, isEn);
-  const keoStatus =
-    keoConfig?.dispatchChannelId && keoConfig?.workerRoleId
-      ? isEn
-        ? `Dispatch: ${keoDispatchTag} • Worker: ${keoWorkerRoleTag}`
-        : `Kèo: ${keoDispatchTag} • Thợ: ${keoWorkerRoleTag}`
-      : isEn
-        ? '*Not configured*'
-        : '*Chưa thiết lập*';
+  const notSet = isEn ? '*Not configured*' : '*Chưa thiết lập*';
+  const keoConfigured = !!(keoConfig?.dispatchChannelId && keoConfig?.workerRoleId);
+  const keoLines = keoConfigured
+    ? [
+        `- ${isEn ? 'Dispatch channel' : 'Kênh đăng kèo'}: ${resolveChannelTag(guild, keoConfig?.dispatchChannelId) ?? notSet}`,
+        `- ${isEn ? 'Worker role' : 'Vai trò Thợ'}: ${resolveRoleTag(guild, keoConfig?.workerRoleId, isEn)}`,
+      ]
+    : [`- ${notSet}`];
 
-  // Khối tóm tắt trạng thái hệ thống: Thoáng đãng, không dùng blockquote dày đặc
-  const statusSummary = isEn
-    ? `**Server Owner**: <@${guild.ownerId}> • **Version**: \`v${BOT_VERSION}\`\n\n` +
-      `Admin: ${adminRole} • Welcome: ${welcomeText} • VietQR: ${vietqrInfo}`
-    : `**Chủ Server**: <@${guild.ownerId}> • **Phiên Bản**: \`v${BOT_VERSION}\`\n\n` +
-      `Admin: ${adminRole} • Chào mừng: ${welcomeText} • VietQR: ${vietqrInfo}`;
+  // Bản quyền Kéo Lão Bản: hết hạn thì cả module bị khóa nên phải hiện ngay trên màn chính.
+  // Chuỗi tự ghép theo locale (statusText của service chỉ có tiếng Việt).
+  let keoEntitled = true;
+  if (db) {
+    const entitlement = checkSubscriptionEntitlement(db, guild.id);
+    keoEntitled = entitlement.isEntitled;
+    const licenseText = !entitlement.isEntitled
+      ? isEn
+        ? '🔴 Expired / Not activated'
+        : '🔴 Hết hạn / Chưa kích hoạt'
+      : entitlement.expiresAt
+        ? isEn
+          ? `🟢 Active (expires <t:${Math.floor(entitlement.expiresAt / 1000)}:R>)`
+          : `🟢 Còn hạn (hết hạn <t:${Math.floor(entitlement.expiresAt / 1000)}:R>)`
+        : isEn
+          ? '🟢 Unlimited'
+          : '🟢 Không giới hạn';
+    keoLines.push(`- ${isEn ? 'License' : 'Bản quyền'}: ${licenseText}`);
+  }
+
+  // Section chuẩn: tiêu đề + huy hiệu ✅/⚠️, danh sách gạch đầu dòng, nút bên phải.
+  // Chưa cài → nút "Thiết Lập" nổi bật (Primary); đã cài → "Chỉnh Sửa" (Secondary).
+  const configSection = (key: string, title: string, lines: string[], ok: boolean) => ({
+    type: ComponentType.Section,
+    components: [
+      {
+        type: ComponentType.TextDisplay,
+        content: `**${title}** ${ok ? '✅' : '⚠️'}\n${lines.join('\n')}`,
+      },
+    ],
+    accessory: {
+      type: ComponentType.Button,
+      custom_id: `admin_console:${key}:${callerUserId}`,
+      label: ok ? (isEn ? 'Edit' : 'Chỉnh Sửa') : isEn ? 'Set Up' : 'Thiết Lập',
+      style: ok ? ButtonStyle.Secondary : ButtonStyle.Primary,
+    },
+  });
 
   const containerInner: unknown[] = [
     // 1. Header Section với nút Làm Mới góc trên bên phải
@@ -132,123 +164,64 @@ export function buildAdminConsoleContainer(
       },
     },
 
-    // 2. Đường ngăn cách accent
-    {
-      type: ComponentType.Separator,
-      accentColor: COLORS.DF,
-    },
+    // 2. Đường ngăn cách
+    { type: ComponentType.Separator },
 
-    // 3. Khối tóm tắt hiện trạng server
+    // 3. Chủ server, phiên bản và mốc cập nhật (timestamp Discord tự đổi theo múi giờ người xem)
     {
       type: ComponentType.TextDisplay,
-      content: statusSummary,
+      content:
+        (isEn
+          ? `**Server Owner**: <@${guild.ownerId}> • **Version**: \`v${BOT_VERSION}\``
+          : `**Chủ Server**: <@${guild.ownerId}> • **Phiên Bản**: \`v${BOT_VERSION}\``) +
+        `\n-# ${isEn ? 'Updated at' : 'Cập nhật lúc'} <t:${Math.floor(Date.now() / 1000)}:t>`,
     },
 
     // 4. Đường ngăn cách phân vùng tính năng
-    {
-      type: ComponentType.Separator,
-    },
+    { type: ComponentType.Separator },
 
-    // 5. Section: Phân quyền Quản trị (RBAC)
-    {
-      type: ComponentType.Section,
-      components: [
-        {
-          type: ComponentType.TextDisplay,
-          content: isEn
-            ? `**Staff & Permissions**\nAdmin: ${adminRole} • Mod: ${modRole}`
-            : `**Phân Quyền Quản Trị**\nAdmin: ${adminRole} • Mod: ${modRole}`,
-        },
+    // 5. Các phân vùng cấu hình
+    configSection(
+      'roles',
+      isEn ? 'Staff & Permissions' : 'Phân Quyền Quản Trị',
+      [`- Admin: ${adminRole}`, `- Mod: ${modRole}`],
+      !adminRole.startsWith('*'),
+    ),
+    configSection(
+      'code_channel',
+      isEn ? 'Daily Vault Codes' : 'Mật Mã Két Sắt DF',
+      [`- ${isEn ? 'Channel' : 'Kênh gửi'}: ${codeStatus}`],
+      !!codeChanTag,
+    ),
+    configSection(
+      'notices_hub',
+      isEn ? 'Automated Notices' : 'Thông Báo Tự Động',
+      [
+        `- ${isEn ? 'Welcome' : 'Chào mừng'}: ${welcomeText}`,
+        `- ${isEn ? 'Leave' : 'Tạm biệt'}: ${leaveText}`,
+        `- Booster: ${boosterText}`,
       ],
-      accessory: {
-        type: ComponentType.Button,
-        custom_id: `admin_console:roles:${callerUserId}`,
-        label: isEn ? 'Configure' : 'Cài Đặt',
-        style: ButtonStyle.Secondary,
-      },
-    },
-
-    // 6. Section: Kênh Mật mã két sắt Delta Force
-    {
-      type: ComponentType.Section,
-      components: [
-        {
-          type: ComponentType.TextDisplay,
-          content: isEn
-            ? `**Daily Vault Codes**\n${codeStatus}`
-            : `**Mật Mã Két Sắt DF**\n${codeStatus}`,
-        },
-      ],
-      accessory: {
-        type: ComponentType.Button,
-        custom_id: `admin_console:code_channel:${callerUserId}`,
-        label: isEn ? 'Configure' : 'Cài Đặt',
-        style: ButtonStyle.Secondary,
-      },
-    },
-
-    // 7. Section: Gộp toàn bộ Thông Báo Tự Động (Chào mừng, Tạm biệt, Booster)
-    {
-      type: ComponentType.Section,
-      components: [
-        {
-          type: ComponentType.TextDisplay,
-          content: isEn
-            ? `**Automated Notices**\nWelcome: ${welcomeText} • Leave: ${leaveText} • Booster: ${boosterText}`
-            : `**Thông Báo Tự Động**\nChào mừng: ${welcomeText} • Tạm biệt: ${leaveText} • Booster: ${boosterText}`,
-        },
-      ],
-      accessory: {
-        type: ComponentType.Button,
-        custom_id: `admin_console:notices_hub:${callerUserId}`,
-        label: isEn ? 'Configure' : 'Cài Đặt',
-        style: ButtonStyle.Secondary,
-      },
-    },
-
-    // 8. Section: Cấu hình nhận tiền VietQR
-    {
-      type: ComponentType.Section,
-      components: [
-        {
-          type: ComponentType.TextDisplay,
-          content: isEn
-            ? `**VietQR Transfer**\n${vietqrInfo}`
-            : `**Tài Khoản VietQR**\n${vietqrInfo}`,
-        },
-      ],
-      accessory: {
-        type: ComponentType.Button,
-        custom_id: `admin_console:vietqr:${callerUserId}`,
-        label: isEn ? 'Configure' : 'Cài Đặt',
-        style: ButtonStyle.Secondary,
-      },
-    },
-
-    // 9. Section: Dịch vụ Kéo Lão Bản (Delta Force Carry Service)
-    {
-      type: ComponentType.Section,
-      components: [
-        {
-          type: ComponentType.TextDisplay,
-          content: isEn
-            ? `**Carry Service (Lão Bản)**\n${keoStatus}`
-            : `**Dịch Vụ Kéo Lão Bản**\n${keoStatus}`,
-        },
-      ],
-      accessory: {
-        type: ComponentType.Button,
-        custom_id: `admin_console:keo:${callerUserId}`,
-        label: isEn ? 'Configure' : 'Cài Đặt',
-        style: ButtonStyle.Secondary,
-      },
-    },
+      !!(welcomeChan || leaveChan || boosterChan),
+    ),
+    configSection(
+      'vietqr',
+      isEn ? 'VietQR Transfer' : 'Tài Khoản VietQR',
+      [`- ${vietqrInfo}`],
+      vietqrOk,
+    ),
+    configSection(
+      'keo',
+      isEn ? 'Carry Service (Lão Bản)' : 'Dịch Vụ Kéo Lão Bản',
+      keoLines,
+      keoConfigured && keoEntitled,
+    ),
   ];
 
   return makeResult(
     [
       {
         type: ComponentType.Container,
+        accent_color: COLORS.DF,
         components: containerInner,
       },
     ],

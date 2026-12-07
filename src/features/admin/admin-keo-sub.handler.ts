@@ -485,7 +485,13 @@ export async function handleAdminKeoSubModal(
     });
 
     const freshSettings = settingsService.get(guild.id);
-    const container = buildAdminConsoleContainer(guild, freshSettings, callerUserId, locale);
+    const container = buildAdminConsoleContainer(
+      guild,
+      freshSettings,
+      callerUserId,
+      locale,
+      (database ?? interaction.client?.database) as Database.Database,
+    );
     const footerRow = buildAdminConsoleFooterRow(callerUserId, locale);
     const toastMessage = isEn
       ? `✅ VietQR Banking updated: **${bankId} • ${accountNo}**${accountName ? ` (${accountName})` : ''}!`
