@@ -13,6 +13,7 @@ import {
   ChatInputCommandInteraction,
   GuildMember,
 } from 'discord.js';
+import { randomBytes } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { getSettingsService } from '../../services/settings.service.js';
 import { extractMemberRoleIds } from '../../config/permissions.js';
@@ -71,7 +72,8 @@ const feedbackRateLimit = new TTLStore<string, FeedbackRateLimitEntry>({
 });
 
 function createSessionId(): string {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  // Hậu tố ngẫu nhiên bằng CSPRNG thay Math.random để tránh đoán/va chạm khóa phiên
+  return `${Date.now().toString(36)}${randomBytes(4).toString('hex')}`;
 }
 
 /**
