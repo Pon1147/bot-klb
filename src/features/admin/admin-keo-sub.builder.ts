@@ -6,21 +6,30 @@ import {
   ChannelType,
   ComponentType,
   Guild,
-  MessageFlags,
   ModalBuilder,
   RoleSelectMenuBuilder,
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
 import Database from 'better-sqlite3';
+import type { APIComponentInContainer } from 'discord-api-types/v10';
 import { GuildSettings } from '../../types/settings.types.js';
-import { COLORS } from '../../config/container.variables.js';
 import { SupportedLocale } from '../../infrastructure/i18n/locale-resolver.js';
 import { t } from '../../infrastructure/i18n/i18n.service.js';
 import { BOT_BRANDING } from '../../config/branding.config.js';
 import { checkSubscriptionEntitlement } from '../subscription/subscription.service.js';
 import { SubscriptionOrderRecord } from '../../database/subscription.db.js';
 import { resolveChannelTag, resolveRoleTag } from './admin-console.builder.js';
+import {
+  AdminView,
+  adminButton,
+  adminChannelSelect,
+  adminContainer,
+  adminInfoContainer,
+  adminRoleSelect,
+  adminView,
+} from './admin-console.frame.js';
+
 /**
  * Xây dựng màn hình cài đặt Dịch Vụ Kéo Lão Bản (In-Place Transition trên cùng Message).
  */
@@ -30,7 +39,7 @@ export function buildKeoConfigView(
   callerUserId: string,
   locale: SupportedLocale = 'vi',
   db?: Database.Database,
-): { components: any[]; flags: number } {
+): AdminView {
   const isEn = locale === 'en';
   const keo = settings.keo;
 
@@ -53,19 +62,17 @@ export function buildKeoConfigView(
 
   const dispatchTag =
     resolveChannelTag(guild, keo?.dispatchChannelId) ??
-    (isEn ? '*Not configured*' : '*Chưa đặt kênh*');
+    t('admin.not_configured', undefined, locale);
   const categoryTag = keo?.ticketCategoryId
     ? guild.channels.cache.get(keo.ticketCategoryId)?.name
       ? `📁 ${guild.channels.cache.get(keo.ticketCategoryId)!.name}`
       : `<#${keo.ticketCategoryId}>`
-    : isEn
-      ? '*All categories / Not set*'
-      : '*Tất cả hoặc chưa chọn*';
-  const workerRoleTag = resolveRoleTag(guild, keo?.workerRoleId, isEn);
+    : t('admin.all_categories_not_set', undefined, locale);
+  const workerRoleTag = resolveRoleTag(guild, keo?.workerRoleId, locale);
 
-  const t1Tag = resolveRoleTag(guild, keo?.tier1RoleId, isEn);
-  const t2Tag = resolveRoleTag(guild, keo?.tier2RoleId, isEn);
-  const t3Tag = resolveRoleTag(guild, keo?.tier3RoleId, isEn);
+  const t1Tag = resolveRoleTag(guild, keo?.tier1RoleId, locale);
+  const t2Tag = resolveRoleTag(guild, keo?.tier2RoleId, locale);
+  const t3Tag = resolveRoleTag(guild, keo?.tier3RoleId, locale);
 
   const hasVietQr = Boolean(settings.vietqr?.bankId && settings.vietqr?.accountNo);
   const hasDispatch = Boolean(keo?.dispatchChannelId);
@@ -96,112 +103,85 @@ export function buildKeoConfigView(
       `• **Role Lão Bản VIP (Tùy chọn)**: Lv1: ${t1Tag} • Lv2: ${t2Tag} • Lv3: ${t3Tag}\n` +
       `• **Định Dạng Kênh Ticket**: Cấu hình ticket bot định dạng \`ticket-%username%\``;
 
-  const title = isEn ? '## Delta Force Carry Service Setup' : '## Cấu Hình Dịch Vụ Kéo Lão Bản';
+  const title = t('admin.delta_force_carry_service_setup', undefined, locale);
   const desc = `${subStatusText}${checklistText}`;
 
-  const containerJson = {
-    type: ComponentType.Container,
-    components: [
-      {
-        type: ComponentType.TextDisplay,
-        content: title,
-      },
-      {
-        type: ComponentType.Separator,
-        accentColor: COLORS.DF,
-      },
-      {
-        type: ComponentType.TextDisplay,
-        content: desc,
-      },
-    ],
-  };
+  const containerJson = adminInfoContainer(title, desc);
 
   const dispatchSelectRow = new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(
-    new ChannelSelectMenuBuilder()
-      .setCustomId(`admin_console_select:keo_dispatch:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🎯 Select dispatch channel for carry orders...'
-          : '🎯 Chọn kênh thông báo đơn kéo cho thợ nhận...',
-      )
-      .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminChannelSelect(
+      `admin_console_select:keo_dispatch:${callerUserId}`,
+      t('admin.select_dispatch_channel_for_carry', undefined, locale),
+    ),
   );
 
   const categorySelectRow = new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(
     new ChannelSelectMenuBuilder()
       .setCustomId(`admin_console_select:keo_category:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '📁 Select ticket category to listen for new orders...'
-          : '📁 Chọn nhóm Category chứa ticket mở đơn...',
-      )
+      .setPlaceholder(t('admin.select_ticket_category_to_listen', undefined, locale))
       .setChannelTypes(ChannelType.GuildCategory)
       .setMinValues(1)
       .setMaxValues(1),
   );
 
   const workerSelectRow = new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId(`admin_console_select:keo_worker:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🛠️ Select Worker role authorized to claim orders...'
-          : '🛠️ Chọn vai trò Thợ Kéo được phép nhận đơn...',
-      )
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminRoleSelect(
+      `admin_console_select:keo_worker:${callerUserId}`,
+      t('admin.select_worker_role_authorized_to', undefined, locale),
+    ),
   );
 
   const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`admin_console:back:${callerUserId}`)
-      .setLabel(isEn ? '◀ Back to Console' : '◀ Quay Lại Bảng Điều Khiển')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:keo_vip:${callerUserId}`)
-      .setLabel(isEn ? '👑 VIP Roles' : '👑 Role Lão Bản (VIP)')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:vietqr_workflow:${callerUserId}`)
-      .setLabel(isEn ? '⭐ Feedback Channel' : '⭐ Kênh Đánh Giá 5 Sao')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:reset_keo:${callerUserId}`)
-      .setLabel(isEn ? '🗑️ Reset Carry Config' : '🗑️ Gỡ Cấu Hình')
-      .setStyle(ButtonStyle.Danger)
-      .setDisabled(!keo?.dispatchChannelId && !keo?.workerRoleId && !keo?.ticketCategoryId),
+    adminButton(
+      `admin_console:back:${callerUserId}`,
+      t('admin.back_to_console', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:keo_vip:${callerUserId}`,
+      t('admin.vip_roles', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:vietqr_workflow:${callerUserId}`,
+      t('admin.feedback_channel', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:reset_keo:${callerUserId}`,
+      t('admin.reset_carry_config', undefined, locale),
+      ButtonStyle.Danger,
+      !keo?.dispatchChannelId && !keo?.workerRoleId && !keo?.ticketCategoryId,
+    ),
   );
 
   const subButtonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_buy:${callerUserId}`)
-      .setLabel(t('sub.btn_buy', undefined, locale))
-      .setStyle(ButtonStyle.Primary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_trial:${callerUserId}`)
-      .setLabel(t(trialUsed ? 'sub.btn_trial_used' : 'sub.btn_trial', undefined, locale))
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(trialUsed),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_key:${callerUserId}`)
-      .setLabel(t('sub.btn_key', undefined, locale))
-      .setStyle(ButtonStyle.Secondary),
+    adminButton(
+      `admin_console:sub_buy:${callerUserId}`,
+      t('sub.btn_buy', undefined, locale),
+      ButtonStyle.Primary,
+    ),
+    adminButton(
+      `admin_console:sub_trial:${callerUserId}`,
+      t(trialUsed ? 'sub.btn_trial_used' : 'sub.btn_trial', undefined, locale),
+      ButtonStyle.Secondary,
+      trialUsed,
+    ),
+    adminButton(
+      `admin_console:sub_key:${callerUserId}`,
+      t('sub.btn_key', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
   );
 
-  return {
-    components: [
-      containerJson,
-      subButtonRow.toJSON(),
-      dispatchSelectRow.toJSON(),
-      categorySelectRow.toJSON(),
-      workerSelectRow.toJSON(),
-      buttonRow.toJSON(),
-    ],
-    flags: MessageFlags.IsComponentsV2,
-  };
+  return adminView(
+    containerJson,
+    subButtonRow.toJSON(),
+    dispatchSelectRow.toJSON(),
+    categorySelectRow.toJSON(),
+    workerSelectRow.toJSON(),
+    buttonRow.toJSON(),
+  );
 }
 
 /**
@@ -212,104 +192,61 @@ export function buildKeoVipRolesView(
   settings: GuildSettings,
   callerUserId: string,
   locale: SupportedLocale = 'vi',
-): { components: any[]; flags: number } {
-  const isEn = locale === 'en';
+): AdminView {
   const keo = settings.keo;
 
-  const t1Tag = resolveRoleTag(guild, keo?.tier1RoleId, isEn);
-  const t2Tag = resolveRoleTag(guild, keo?.tier2RoleId, isEn);
-  const t3Tag = resolveRoleTag(guild, keo?.tier3RoleId, isEn);
+  const t1Tag = resolveRoleTag(guild, keo?.tier1RoleId, locale);
+  const t2Tag = resolveRoleTag(guild, keo?.tier2RoleId, locale);
+  const t3Tag = resolveRoleTag(guild, keo?.tier3RoleId, locale);
 
-  const title = isEn
-    ? '## VIP Customer Roles (Lão Bản Tiers)'
-    : '## Phân Hạng Role Lão Bản (VIP Tùy Chọn)';
+  const title = t('admin.vip_customer_roles_l_o', undefined, locale);
 
-  const desc = isEn
-    ? `• **Tier 1 (>= 500k)**: ${t1Tag}\n` +
-      `• **Tier 2 (>= 3,000k)**: ${t2Tag}\n` +
-      `• **Tier 3 (>= 10,000k)**: ${t3Tag}\n\n` +
-      `*Automatic tier upgrade when spending thresholds are met.*`
-    : `• **Hạng 1 (>= 500k)**: ${t1Tag}\n` +
-      `• **Hạng 2 (>= 3.000k)**: ${t2Tag}\n` +
-      `• **Hạng 3 (>= 10.000k)**: ${t3Tag}\n\n` +
-      `*Tự động thăng hạng vai trò khi khách tích lũy đủ mốc chi tiêu.*`;
+  const desc = t('admin.tier_1_500k_tier_2', { t1Tag, t2Tag, t3Tag }, locale);
 
-  const containerJson = {
-    type: ComponentType.Container,
-    components: [
-      {
-        type: ComponentType.TextDisplay,
-        content: title,
-      },
-      {
-        type: ComponentType.Separator,
-        accentColor: COLORS.DF,
-      },
-      {
-        type: ComponentType.TextDisplay,
-        content: desc,
-      },
-    ],
-  };
+  const containerJson = adminInfoContainer(title, desc);
 
   const t1SelectRow = new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId(`admin_console_select:keo_tier1:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🥉 Select role for Tier 1 (>= 500k)...'
-          : '🥉 Chọn vai trò cho Lão Bản Lv1 (>= 500k)...',
-      )
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminRoleSelect(
+      `admin_console_select:keo_tier1:${callerUserId}`,
+      t('admin.select_role_for_tier_1', undefined, locale),
+    ),
   );
 
   const t2SelectRow = new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId(`admin_console_select:keo_tier2:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🥈 Select role for Tier 2 (>= 3,000k)...'
-          : '🥈 Chọn vai trò cho Lão Bản Lv2 (>= 3.000k)...',
-      )
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminRoleSelect(
+      `admin_console_select:keo_tier2:${callerUserId}`,
+      t('admin.select_role_for_tier_2', undefined, locale),
+    ),
   );
 
   const t3SelectRow = new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId(`admin_console_select:keo_tier3:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🥇 Select role for Tier 3 (>= 10,000k)...'
-          : '🥇 Chọn vai trò cho Lão Bản Lv3 (>= 10.000k)...',
-      )
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminRoleSelect(
+      `admin_console_select:keo_tier3:${callerUserId}`,
+      t('admin.select_role_for_tier_3', undefined, locale),
+    ),
   );
 
   const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`admin_console:keo:${callerUserId}`)
-      .setLabel(isEn ? '◀ Back to Carry Setup' : '◀ Quay Lại Cài Đặt Kéo')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:reset_keo_vip:${callerUserId}`)
-      .setLabel(isEn ? '🗑️ Clear VIP Roles' : '🗑️ Gỡ Hết Role VIP')
-      .setStyle(ButtonStyle.Danger)
-      .setDisabled(!keo?.tier1RoleId && !keo?.tier2RoleId && !keo?.tier3RoleId),
+    adminButton(
+      `admin_console:keo:${callerUserId}`,
+      t('admin.back_to_carry_setup', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:reset_keo_vip:${callerUserId}`,
+      t('admin.clear_vip_roles', undefined, locale),
+      ButtonStyle.Danger,
+      !keo?.tier1RoleId && !keo?.tier2RoleId && !keo?.tier3RoleId,
+    ),
   );
 
-  return {
-    components: [
-      containerJson,
-      t1SelectRow.toJSON(),
-      t2SelectRow.toJSON(),
-      t3SelectRow.toJSON(),
-      buttonRow.toJSON(),
-    ],
-    flags: MessageFlags.IsComponentsV2,
-  };
+  return adminView(
+    containerJson,
+    t1SelectRow.toJSON(),
+    t2SelectRow.toJSON(),
+    t3SelectRow.toJSON(),
+    buttonRow.toJSON(),
+  );
 }
 
 /**
@@ -320,117 +257,69 @@ export function buildVietQrWorkflowView(
   settings: GuildSettings,
   callerUserId: string,
   locale: SupportedLocale = 'vi',
-): { components: any[]; flags: number } {
-  const isEn = locale === 'en';
+): AdminView {
   const vqr = settings.vietqr;
 
   const feedbackChanTag =
     resolveChannelTag(guild, vqr?.feedbackChannelId) ??
-    (isEn ? '*Not configured (private reply only)*' : '*Chưa đặt kênh (chỉ gửi riêng cho khách)*');
-  const staffRoleTag = resolveRoleTag(guild, vqr?.staffRoleId, isEn);
+    t('admin.not_configured_private_reply_only', undefined, locale);
+  const staffRoleTag = resolveRoleTag(guild, vqr?.staffRoleId, locale);
   const ratingStatus =
     vqr?.enableRating !== false
-      ? isEn
-        ? '🟢 Enabled'
-        : '🟢 Đang Bật'
-      : isEn
-        ? '🔴 Disabled'
-        : '🔴 Đang Tắt';
+      ? t('admin.enabled', undefined, locale)
+      : t('admin.disabled', undefined, locale);
 
-  const title = isEn
-    ? '## VietQR Workflow & Feedback Setup'
-    : '## Quy Trình Thanh Toán & Đánh Giá VietQR';
+  const title = t('admin.vietqr_workflow_feedback_setup', undefined, locale);
 
-  const desc = isEn
-    ? `**Feedback Channel**: ${feedbackChanTag}\n` +
-      `*Where customer reviews and ratings are posted publicly.*\n\n` +
-      `**Staff Approver**: ${staffRoleTag}\n` +
-      `*Authorized staff to confirm or cancel payments.*\n\n` +
-      `**Star Ratings**: ${ratingStatus}\n` +
-      `*Allow customers to submit 1–5 star reviews after order completion.*`
-    : `**Kênh Đánh Giá**: ${feedbackChanTag}\n` +
-      `*Kênh hiển thị đánh giá và lời cảm ơn từ khách hàng.*\n\n` +
-      `**Nhân Viên Duyệt Đơn**: ${staffRoleTag}\n` +
-      `*Vai trò được quyền xác nhận hoặc hủy thanh toán.*\n\n` +
-      `**Đánh Giá 1–5 Sao**: ${ratingStatus}\n` +
-      `*Cho phép khách gửi đánh giá sao sau khi hoàn tất đơn.*`;
+  const desc = t(
+    'admin.feedback_channel_where_customer_reviews',
+    { feedbackChanTag, staffRoleTag, ratingStatus },
+    locale,
+  );
 
-  const containerJson = {
-    type: ComponentType.Container,
-    components: [
-      {
-        type: ComponentType.TextDisplay,
-        content: title,
-      },
-      {
-        type: ComponentType.Separator,
-        accentColor: COLORS.DF,
-      },
-      {
-        type: ComponentType.TextDisplay,
-        content: desc,
-      },
-    ],
-  };
+  const containerJson = adminInfoContainer(title, desc);
 
   const feedbackSelectRow = new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(
-    new ChannelSelectMenuBuilder()
-      .setCustomId(`admin_console_select:vietqr_feedback:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '⭐ Select channel to receive 5-star customer feedback...'
-          : '⭐ Chọn kênh nhận tin nhắn đánh giá 5 sao từ khách...',
-      )
-      .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminChannelSelect(
+      `admin_console_select:vietqr_feedback:${callerUserId}`,
+      t('admin.select_channel_to_receive_5', undefined, locale),
+    ),
   );
 
   const staffSelectRow = new ActionRowBuilder<RoleSelectMenuBuilder>().addComponents(
-    new RoleSelectMenuBuilder()
-      .setCustomId(`admin_console_select:vietqr_staff:${callerUserId}`)
-      .setPlaceholder(
-        isEn
-          ? '🛡️ Select Staff role authorized to approve/cancel orders...'
-          : '🛡️ Chọn vai trò Nhân Viên được quyền duyệt tiền/hủy đơn...',
-      )
-      .setMinValues(1)
-      .setMaxValues(1),
+    adminRoleSelect(
+      `admin_console_select:vietqr_staff:${callerUserId}`,
+      t('admin.select_staff_role_authorized_to', undefined, locale),
+    ),
   );
 
   const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`admin_console:keo:${callerUserId}`)
-      .setLabel(isEn ? '◀ Back to Carry Setup' : '◀ Quay Lại Cài Đặt Kéo')
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:vietqr_toggle_rating:${callerUserId}`)
-      .setLabel(
-        vqr?.enableRating !== false
-          ? isEn
-            ? '⭐ Disable Ratings'
-            : '⭐ Tắt Đánh Giá'
-          : isEn
-            ? '⭐ Enable Ratings'
-            : '⭐ Bật Đánh Giá',
-      )
-      .setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:reset_vietqr_workflow:${callerUserId}`)
-      .setLabel(isEn ? '🗑️ Reset Workflow' : '🗑️ Gỡ Cấu Hình')
-      .setStyle(ButtonStyle.Danger)
-      .setDisabled(!vqr?.feedbackChannelId && !vqr?.staffRoleId),
+    adminButton(
+      `admin_console:keo:${callerUserId}`,
+      t('admin.back_to_carry_setup', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:vietqr_toggle_rating:${callerUserId}`,
+      vqr?.enableRating !== false
+        ? t('admin.disable_ratings', undefined, locale)
+        : t('admin.enable_ratings', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
+    adminButton(
+      `admin_console:reset_vietqr_workflow:${callerUserId}`,
+      t('admin.reset_workflow', undefined, locale),
+      ButtonStyle.Danger,
+      !vqr?.feedbackChannelId && !vqr?.staffRoleId,
+    ),
   );
 
-  return {
-    components: [
-      containerJson,
-      feedbackSelectRow.toJSON(),
-      staffSelectRow.toJSON(),
-      buttonRow.toJSON(),
-    ],
-    flags: MessageFlags.IsComponentsV2,
-  };
+  return adminView(
+    containerJson,
+    feedbackSelectRow.toJSON(),
+    staffSelectRow.toJSON(),
+    buttonRow.toJSON(),
+  );
 }
 
 /**
@@ -440,55 +329,39 @@ export function buildSubscriptionPackagesView(
   _guild: Guild,
   callerUserId: string,
   locale: SupportedLocale = 'vi',
-): { components: any[]; flags: number } {
-  const containerJson = {
-    type: ComponentType.Container,
-    components: [
-      {
-        type: ComponentType.TextDisplay,
-        content: t('sub.packages_title', undefined, locale),
-      },
-      {
-        type: ComponentType.Separator,
-        accentColor: COLORS.DF,
-      },
-      {
-        type: ComponentType.TextDisplay,
-        content: t('sub.packages_body', undefined, locale),
-      },
-      {
-        type: ComponentType.Separator,
-      },
-      {
-        type: ComponentType.TextDisplay,
-        content: `*${BOT_BRANDING.watermarkText}*`,
-      },
-    ],
-  };
+): AdminView {
+  const containerJson = adminContainer([
+    { type: ComponentType.TextDisplay, content: t('sub.packages_title', undefined, locale) },
+    { type: ComponentType.Separator },
+    { type: ComponentType.TextDisplay, content: t('sub.packages_body', undefined, locale) },
+    { type: ComponentType.Separator },
+    { type: ComponentType.TextDisplay, content: `*${BOT_BRANDING.watermarkText}*` },
+  ]);
 
   const actionRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_create:1_MONTH:${callerUserId}`)
-      .setLabel(t('sub.pkg_1m', undefined, locale))
-      .setStyle(ButtonStyle.Primary),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_create:3_MONTHS:${callerUserId}`)
-      .setLabel(t('sub.pkg_3m', undefined, locale))
-      .setStyle(ButtonStyle.Success),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:sub_create:6_MONTHS:${callerUserId}`)
-      .setLabel(t('sub.pkg_6m', undefined, locale))
-      .setStyle(ButtonStyle.Success),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:keo:${callerUserId}`)
-      .setLabel(t('sub.btn_back', undefined, locale))
-      .setStyle(ButtonStyle.Secondary),
+    adminButton(
+      `admin_console:sub_create:1_MONTH:${callerUserId}`,
+      t('sub.pkg_1m', undefined, locale),
+      ButtonStyle.Primary,
+    ),
+    adminButton(
+      `admin_console:sub_create:3_MONTHS:${callerUserId}`,
+      t('sub.pkg_3m', undefined, locale),
+      ButtonStyle.Success,
+    ),
+    adminButton(
+      `admin_console:sub_create:6_MONTHS:${callerUserId}`,
+      t('sub.pkg_6m', undefined, locale),
+      ButtonStyle.Success,
+    ),
+    adminButton(
+      `admin_console:keo:${callerUserId}`,
+      t('sub.btn_back', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
   );
 
-  return {
-    components: [containerJson, actionRow.toJSON()],
-    flags: MessageFlags.IsComponentsV2,
-  };
+  return adminView(containerJson, actionRow.toJSON());
 }
 
 /**
@@ -499,7 +372,7 @@ export function buildSubscriptionOrderView(
   callerUserId: string,
   locale: SupportedLocale = 'vi',
   hasQrAttachment = false,
-): { components: any[]; flags: number } {
+): AdminView {
   const expiryTimestamp = Math.floor(order.expires_at / 1000);
   const qrUrl = hasQrAttachment
     ? 'attachment://sub_qr.png'
@@ -507,7 +380,7 @@ export function buildSubscriptionOrderView(
       ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(order.qr_code)}`
       : null;
 
-  const containerComponents: any[] = [
+  const containerComponents: APIComponentInContainer[] = [
     {
       type: ComponentType.TextDisplay,
       content:
@@ -552,23 +425,19 @@ export function buildSubscriptionOrderView(
   }
 
   buttonRow.addComponents(
-    new ButtonBuilder()
-      .setCustomId(`keo:sub_recheck:${order.order_code}`)
-      .setLabel(t('sub.btn_recheck', undefined, locale))
-      .setStyle(ButtonStyle.Success),
-    new ButtonBuilder()
-      .setCustomId(`admin_console:keo:${callerUserId}`)
-      .setLabel(t('sub.btn_back', undefined, locale))
-      .setStyle(ButtonStyle.Secondary),
+    adminButton(
+      `keo:sub_recheck:${order.order_code}`,
+      t('sub.btn_recheck', undefined, locale),
+      ButtonStyle.Success,
+    ),
+    adminButton(
+      `admin_console:keo:${callerUserId}`,
+      t('sub.btn_back', undefined, locale),
+      ButtonStyle.Secondary,
+    ),
   );
 
-  return {
-    components: [
-      { type: ComponentType.Container, components: containerComponents },
-      buttonRow.toJSON(),
-    ],
-    flags: MessageFlags.IsComponentsV2,
-  };
+  return adminView(adminContainer(containerComponents), buttonRow.toJSON());
 }
 
 /**

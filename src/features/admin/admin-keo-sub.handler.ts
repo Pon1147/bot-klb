@@ -28,6 +28,7 @@ import {
   checkSubscriptionEntitlement,
 } from '../subscription/subscription.service.js';
 import { buildAdminConsoleContainer, buildAdminConsoleFooterRow } from './admin-console.builder.js';
+import { AdminView } from './admin-console.frame.js';
 import {
   buildKeoConfigView,
   buildKeoVipRolesView,
@@ -55,8 +56,6 @@ export async function handleAdminKeoSubButton(
   settingsService: SettingsService,
   database?: Database.Database,
 ): Promise<boolean> {
-  const isEn = locale === 'en';
-
   if (action === 'keo') {
     const currentSettings = settingsService.get(guild.id);
     const db = (database ?? interaction.client?.database) as Database.Database;
@@ -210,9 +209,7 @@ export async function handleAdminKeoSubButton(
     const entitlement = checkSubscriptionEntitlement(resolvedDb, guild.id);
     if (!entitlement.isEntitled) {
       await interaction.reply({
-        content: isEn
-          ? '🔒 VietQR features require an active subscription (3-day Trial, License Key, or PayOS plan). Open **Carry Service (Lão Bản)** to activate.'
-          : '🔒 Tính năng VietQR yêu cầu bản quyền dịch vụ (Dùng thử 3 ngày, Nhập Key hoặc Gia hạn). Vui lòng vào mục **Dịch Vụ Kéo Lão Bản** để kích hoạt!',
+        content: t('admin.vietqr_features_require_an_active', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -248,9 +245,7 @@ export async function handleAdminKeoSubButton(
   if (action === 'vietqr') {
     if (guild.ownerId !== interaction.user.id) {
       await interaction.reply({
-        content: isEn
-          ? '🔒 Only the Server Owner can configure the VietQR receiving bank account.'
-          : '🔒 Chỉ duy nhất Chủ sở hữu máy chủ (Server Owner) mới có quyền cài đặt tài khoản ngân hàng nhận tiền.',
+        content: t('admin.only_the_server_owner_can', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -260,9 +255,7 @@ export async function handleAdminKeoSubButton(
     const entitlement = checkSubscriptionEntitlement(resolvedDb, guild.id);
     if (!entitlement.isEntitled) {
       await interaction.reply({
-        content: isEn
-          ? '🔒 VietQR features require an active subscription (3-day Trial, License Key, or PayOS plan). Open **Carry Service (Lão Bản)** to activate.'
-          : '🔒 Tính năng VietQR yêu cầu bản quyền dịch vụ (Dùng thử 3 ngày, Nhập Key hoặc Gia hạn). Vui lòng vào mục **Dịch Vụ Kéo Lão Bản** để kích hoạt!',
+        content: t('admin.vietqr_features_require_an_active', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -270,11 +263,11 @@ export async function handleAdminKeoSubButton(
     const currentSettings = settingsService.get(guild.id);
     const modal = new ModalBuilder()
       .setCustomId(`admin_console_modal:vietqr:${guild.id}:${callerUserId}`)
-      .setTitle(isEn ? 'Configure VietQR Banking' : 'Cài Đặt Nhận Tiền VietQR');
+      .setTitle(t('admin.configure_vietqr_banking', undefined, locale));
 
     const bankInput = new TextInputBuilder()
       .setCustomId('bank_id')
-      .setLabel(isEn ? 'Bank Code (e.g. MB, VCB, ACB, TPB)' : 'Mã ngân hàng (MB, VCB, ACB, TPB...)')
+      .setLabel(t('admin.bank_code_e_g_mb', undefined, locale))
       .setStyle(TextInputStyle.Short)
       .setPlaceholder('VCB, MB, ACB, TPB, BIDV...')
       .setValue(currentSettings.vietqr?.bankId ?? '')
@@ -282,7 +275,7 @@ export async function handleAdminKeoSubButton(
 
     const accountNoInput = new TextInputBuilder()
       .setCustomId('account_no')
-      .setLabel(isEn ? 'Bank Account Number' : 'Số tài khoản ngân hàng')
+      .setLabel(t('admin.bank_account_number', undefined, locale))
       .setStyle(TextInputStyle.Short)
       .setPlaceholder('0987654321')
       .setValue(currentSettings.vietqr?.accountNo ?? '')
@@ -290,7 +283,7 @@ export async function handleAdminKeoSubButton(
 
     const accountNameInput = new TextInputBuilder()
       .setCustomId('account_name')
-      .setLabel(isEn ? 'Account Holder Name (Optional)' : 'Tên chủ tài khoản (không bắt buộc)')
+      .setLabel(t('admin.account_holder_name_optional', undefined, locale))
       .setStyle(TextInputStyle.Short)
       .setPlaceholder('NGUYEN VAN A')
       .setValue(currentSettings.vietqr?.accountName ?? '')
@@ -313,7 +306,10 @@ export async function handleAdminKeoSubButton(
  * Xử lý Select Menu thuộc mảng Kéo Lão Bản và VietQR Workflow.
  */
 export async function handleAdminKeoSubSelect(
-  interaction: { update: (v: any) => Promise<any>; client?: any },
+  interaction: {
+    update: (v: AdminView) => Promise<unknown>;
+    client?: { database?: Database.Database };
+  },
   action: string,
   selectedValue: string,
   guild: Guild,
@@ -404,9 +400,7 @@ export async function handleAdminKeoSubModal(
   if (action === 'vietqr') {
     if (guild.ownerId !== interaction.user.id) {
       await interaction.reply({
-        content: isEn
-          ? '🔒 Only the Server Owner can configure the VietQR receiving bank account.'
-          : '🔒 Chỉ duy nhất Chủ sở hữu máy chủ (Server Owner) mới có quyền cài đặt tài khoản ngân hàng nhận tiền.',
+        content: t('admin.only_the_server_owner_can', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -416,9 +410,7 @@ export async function handleAdminKeoSubModal(
     const entitlement = checkSubscriptionEntitlement(resolvedDb, guild.id);
     if (!entitlement.isEntitled) {
       await interaction.reply({
-        content: isEn
-          ? '🔒 VietQR features require an active subscription (3-day Trial, License Key, or PayOS plan).'
-          : '🔒 Tính năng VietQR yêu cầu bản quyền dịch vụ (Dùng thử 3 ngày, Nhập Key hoặc Gia hạn).',
+        content: t('admin.vietqr_features_require_an_active_2', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -431,18 +423,14 @@ export async function handleAdminKeoSubModal(
     const normalizedBank = normalizeBankCode(rawBank);
     if (!normalizedBank) {
       await interaction.reply({
-        content: isEn
-          ? `❌ Invalid or unsupported bank code: \`${rawBank}\`.`
-          : `❌ Mã ngân hàng \`${rawBank}\` không hợp lệ hoặc chưa được hỗ trợ.`,
+        content: t('admin.invalid_or_unsupported_bank_code', { rawBank }, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
     }
     if (!/^[A-Za-z0-9]{6,25}$/.test(rawAccountNo)) {
       await interaction.reply({
-        content: isEn
-          ? '❌ Account number must be 6–25 alphanumeric characters without spaces.'
-          : '❌ Số tài khoản phải gồm 6–25 ký tự chữ/số (không khoảng trắng hoặc ký tự đặc biệt).',
+        content: t('admin.account_number_must_be_6', undefined, locale),
         flags: MessageFlags.Ephemeral,
       });
       return true;
@@ -458,9 +446,7 @@ export async function handleAdminKeoSubModal(
         .toUpperCase();
       if (!/^[A-Z0-9 ]{2,50}$/.test(cleanName)) {
         await interaction.reply({
-          content: isEn
-            ? '❌ Account holder name must be 2–50 alphanumeric characters.'
-            : '❌ Tên chủ tài khoản không hợp lệ (chỉ gồm 2–50 ký tự chữ/số).',
+          content: t('admin.account_holder_name_must_be', undefined, locale),
           flags: MessageFlags.Ephemeral,
         });
         return true;
