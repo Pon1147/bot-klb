@@ -20,6 +20,8 @@ import { requireGuild } from '../../utils/df-guards.js';
 import { generateCode } from '../../services/df-claim-store.js';
 import { getActiveBinding } from '../../database/df-binding.db.js';
 import { getDfToken } from '../../database/df.token.db.js';
+import { resolveUserDfToken } from '../../utils/df-token.utils.js';
+import { validateToken } from '../../services/deltaforce.api.js';
 import { sendReply } from '../../utils/reply.utils.js';
 import { maskString } from '../../utils/string.utils.js';
 import { resolveUserLocale, SupportedLocale } from '../../infrastructure/i18n/locale-resolver.js';
@@ -45,28 +47,40 @@ export async function execute(
 ): Promise<void> {
   if (await requireGuild(interaction)) return;
 
-  // Kiểm tra xem user đã có binding chưa
-  const binding = getActiveBinding(database, interaction.user.id);
-  const legacyToken = !binding ? getDfToken(database, interaction.user.id) : null;
+  // Lấy credential đã giải mã (binding mới hoặc legacy). null = chưa link hoặc binding hỏng
+  const token = resolveUserDfToken(database, interaction.user.id);
+  if (!token) {
+    return handleStart(interaction, database);
+  }
 
-  if (binding || legacyToken) {
+  // Có bản ghi link → phải kiểm tra token còn sống thật (gọi API Garena, có thể > 3s nên defer trước)
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  if (await validateToken(token, token.openid)) {
     return handleStatus(interaction, database);
   }
 
-  // Chưa liên kết -> Tự động sinh claim code và gửi hướng dẫn
-  return handleStart(interaction, database);
+  // Token hết hạn → không báo "đã liên kết" nữa, đưa user vào luồng liên kết lại
+  // (claim mới sẽ ghi đè binding cũ qua upsertAccountBinding)
+  return handleStart(interaction, database, true);
 }
 
 /**
  * Tạo màn hình Bước 1/2 (Gate bắt buộc): nhắc người dùng tự đăng nhập Garena
  * trước khi hiển thị nút tải tiện ích và mã liên kết.
  */
-export function buildLoginGatePayload(userId: string, locale: SupportedLocale) {
+export function buildLoginGatePayload(userId: string, locale: SupportedLocale, expired = false) {
   const isEn = locale === 'en';
+
+  // Cảnh báo hiện đầu màn hình khi token cũ đã hết hạn
+  const expiredNotice = expired
+    ? isEn
+      ? '⚠️ **Your previous link has expired.** Please link again below.\n\n'
+      : '⚠️ **Liên kết trước đó đã hết hạn.** Vui lòng liên kết lại bên dưới.\n\n'
+    : '';
 
   const textContent = isEn
     ? [
-        '## 🔗 Step 1/2: Log in to Garena before downloading the extension',
+        expiredNotice + '## 🔗 Step 1/2: Log in to Garena before downloading the extension',
         'Open the official Delta Force page below and **finish logging in to your Garena account first**.',
         '',
         '> 🔒 **Why do this first?**',
@@ -75,7 +89,7 @@ export function buildLoginGatePayload(userId: string, locale: SupportedLocale) {
         'Once you are logged in on Garena, click **✅ I’ve logged in** below to unlock your link code and extension download.',
       ].join('\n')
     : [
-        '## 🔗 Bước 1/2: Đăng nhập Garena trước khi tải tiện ích',
+        expiredNotice + '## 🔗 Bước 1/2: Đăng nhập Garena trước khi tải tiện ích',
         'Hãy mở trang Delta Force bên dưới và **đăng nhập tài khoản Garena xong xuôi trước**.',
         '',
         '> 🔒 **Vì sao phải đăng nhập trước?**',
@@ -181,16 +195,15 @@ export function buildLinkPayload(code: string, userId: string, locale: Supported
 async function handleStart(
   interaction: ChatInputCommandInteraction,
   _database: Database.Database,
+  expired = false,
 ): Promise<void> {
   if (await requireGuild(interaction)) return;
 
   const locale = resolveUserLocale({ locale: interaction.locale });
-  const components = buildLoginGatePayload(interaction.user.id, locale);
+  const components = buildLoginGatePayload(interaction.user.id, locale, expired);
 
-  await interaction.reply({
-    components,
-    flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
-  } as any);
+  // sendReply tự chọn reply() hoặc editReply() tùy interaction đã defer hay chưa
+  await sendReply(interaction, { components } as any);
 }
 
 /**

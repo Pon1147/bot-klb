@@ -117,6 +117,14 @@ jest.mock('../../src/database/df-binding.db.js', () => ({
   revokeBinding: jest.fn(),
 }));
 
+jest.mock('../../src/utils/df-token.utils.js', () => ({
+  resolveUserDfToken: jest.fn(),
+}));
+
+jest.mock('../../src/services/deltaforce.api.js', () => ({
+  validateToken: jest.fn(),
+}));
+
 jest.mock('../../src/utils/container.utils.js', () => ({
   buildErrorContainer: jest.fn((msg) => ({
     components: [{ type: 17, components: [{ type: 10, content: msg }] }],
@@ -148,12 +156,13 @@ import { execute, handleLinkButton } from '../../src/features/delta-force/link.h
 import { generateCode } from '../../src/services/df-claim-store.js';
 import { saveDfToken } from '../../src/database/df.token.db.js';
 import { getActiveBinding } from '../../src/database/df-binding.db.js';
+import { resolveUserDfToken } from '../../src/utils/df-token.utils.js';
+import { validateToken } from '../../src/services/deltaforce.api.js';
 import { MessageFlags } from 'discord.js';
 
 describe('df-link.command', () => {
   const mockDb: any = { prepare: jest.fn(() => ({ get: jest.fn(), run: jest.fn() })) };
   const mockReply = jest.fn().mockResolvedValue(undefined);
-  const mockDeferReply = jest.fn().mockResolvedValue(undefined);
   const mockDmSend = jest.fn().mockResolvedValue(undefined);
   const mockCreateDm = jest.fn().mockResolvedValue({ send: mockDmSend });
 
@@ -164,7 +173,10 @@ describe('df-link.command', () => {
       reply: mockReply,
       followUp: jest.fn().mockResolvedValue(undefined),
       editReply: jest.fn().mockResolvedValue(undefined),
-      deferReply: mockDeferReply,
+      // Mô phỏng Discord: sau deferReply thì interaction.deferred = true
+      deferReply: jest.fn(async function (this: any) {
+        this.deferred = true;
+      }),
       options: {
         getSubcommand: jest.fn(() => 'start'),
         getString: jest.fn(),
@@ -180,6 +192,8 @@ describe('df-link.command', () => {
     (generateCode as jest.Mock).mockReturnValue('ABC123');
     (getActiveBinding as jest.Mock).mockReturnValue(undefined);
     (saveDfToken as jest.Mock).mockReturnValue(true);
+    (resolveUserDfToken as jest.Mock).mockReturnValue(null);
+    (validateToken as jest.Mock).mockResolvedValue(true);
   });
 
   describe('guild check', () => {
@@ -221,9 +235,7 @@ describe('df-link.command', () => {
       expect(replyCall[0].components[1].type).toBe(1); // ActionRow 1
       expect(replyCall[0].components[2].type).toBe(1); // ActionRow 2
 
-      const textDisplay = infoComp.components?.find((c: any) =>
-        c.content?.includes('Bước 1/2'),
-      );
+      const textDisplay = infoComp.components?.find((c: any) => c.content?.includes('Bước 1/2'));
       expect(textDisplay).toBeDefined();
       expect(textDisplay?.content).toContain('Đăng nhập Garena trước khi tải tiện ích');
       expect(textDisplay?.content).toContain('tiện ích chưa hề có trên trình duyệt');
@@ -304,15 +316,43 @@ describe('df-link.command', () => {
         status: 'active',
         last_ok_at: '2026-08-03 10:00:00',
       });
+      (resolveUserDfToken as jest.Mock).mockReturnValue({ openid: 'abcdef1234567890', token: 't' });
 
       const interaction = createMockInteraction({
         options: { getSubcommand: jest.fn(() => 'status') },
       });
       await execute(interaction, mockDb);
 
-      expect(mockReply).toHaveBeenCalled();
-      const replyCall = mockReply.mock.calls[0];
-      expect(replyCall[0].components).toBeDefined();
+      expect(validateToken).toHaveBeenCalled();
+      const replyCall = interaction.editReply.mock.calls[0];
+      expect(JSON.stringify(replyCall[0].components)).toContain('Đã liên kết tài khoản');
+    });
+
+    it('token đã hết hạn: KHÔNG báo "đã liên kết", chuyển sang luồng liên kết lại kèm cảnh báo', async () => {
+      (getActiveBinding as jest.Mock).mockReturnValue({ openid: 'abcdef1234567890', status: 'active' });
+      (resolveUserDfToken as jest.Mock).mockReturnValue({ openid: 'abcdef1234567890', token: 'old' });
+      (validateToken as jest.Mock).mockResolvedValue(false);
+
+      const interaction = createMockInteraction();
+      await execute(interaction, mockDb);
+
+      const text = JSON.stringify(interaction.editReply.mock.calls[0][0].components);
+      expect(text).not.toContain('Đã liên kết tài khoản');
+      expect(text).toContain('hết hạn');
+      expect(text).toContain('df_link:logged_in:222:vi'); // vẫn có nút mở khóa mã mới
+    });
+
+    it('binding không giải mã được (token null): vào luồng liên kết lại, không gọi validateToken', async () => {
+      (getActiveBinding as jest.Mock).mockReturnValue({ openid: 'abcdef1234567890', status: 'active' });
+      (resolveUserDfToken as jest.Mock).mockReturnValue(null);
+
+      const interaction = createMockInteraction();
+      await execute(interaction, mockDb);
+
+      expect(validateToken).not.toHaveBeenCalled();
+      expect(JSON.stringify(mockReply.mock.calls[0][0].components)).toContain(
+        'df_link:logged_in:222:vi',
+      );
     });
 
     it('nên hiển thị thông báo chưa link', async () => {
@@ -330,13 +370,14 @@ describe('df-link.command', () => {
         openid: 'legacy123',
         linked_at: '2026-08-01 00:00:00',
       });
+      (resolveUserDfToken as jest.Mock).mockReturnValue({ openid: 'legacy123', token: 't' });
 
       const interaction = createMockInteraction({
         options: { getSubcommand: jest.fn(() => 'status') },
       });
       await execute(interaction, mockDb);
 
-      expect(mockReply).toHaveBeenCalled();
+      expect(interaction.editReply).toHaveBeenCalled();
     });
   });
 
