@@ -43,6 +43,7 @@ src/
 9. **Kỷ luật Khai báo Phân quyền RBAC (Bắt buộc cho mọi Command mới)**: Mọi Slash Command hoặc Subcommand mới (`/cmd sub` hoặc `/cmd group sub`) **BẮT BUỘC** phải được khai báo ánh xạ Policy vào `COMMAND_PATH_POLICIES` trong `src/config/permissions.ts` (ví dụ: `'df.<tên-lệnh>': Policy.DF_ACCESS`). Nếu thiếu, router bảo mật (`interaction-router.ts`) sẽ từ chối thực thi với lỗi `Security check failed: unmapped command path denied`. Bộ test CI `__tests__/infrastructure/command-policy-mapping.test.ts` sẽ tự động quét và chặn ngay nếu có lệnh nào chưa được phân quyền.
 10. **Tìm code có sẵn trước khi tạo mới**: Trước khi viết hàm, service, utility, hoặc file mới, **BẮT BUỘC** grep/search trong repo để xác nhận không có code tương đương. Tái sử dụng hoặc extend code hiện có thay vì tạo bản sao.
 11. **Không tạo file docs/report trừ khi được yêu cầu**: Không tự động tạo file `.md`, report, hay tài liệu giải thích khi user không yêu cầu. Nếu cần ghi chú, dùng comment trong code.
+12. **Cấm dùng `any` và `as any` trong code mới/code sửa**: Không viết `: any`, `as any`, `<any>`, `any[]`. Dùng kiểu cụ thể, `unknown` kèm type guard (hoặc `as` sang kiểu cụ thể đã có sẵn trong `src/types/`, discord.js). Với test cần mock, dùng `Partial<T>` hoặc `jest.Mocked<T>` thay vì `as any`. Không thêm `eslint-disable` để lách luật này.
 
 ---
 
