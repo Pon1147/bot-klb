@@ -13,6 +13,8 @@ import {
 } from '../../src/database/df-binding.db.js';
 import { initCryptoKey } from '../../src/services/df-crypto.js';
 import * as mongoModule from '../../src/database/mongo/index.js';
+import { validateToken } from '../../src/services/deltaforce.api.js';
+import { INVALID_TOKEN_MESSAGE } from '../../src/config/app.constants.js';
 
 jest.mock('../../src/database/mongo/index.js', () => ({
   isMongoConnected: jest.fn(() => false),
@@ -48,6 +50,7 @@ describe('df-claim-handler — Persistent Store First', () => {
     jest.clearAllMocks();
     (mongoModule.isMongoConnected as jest.Mock).mockReturnValue(false);
     (mongoModule.upsertAccountBindingToMongo as jest.Mock).mockResolvedValue(true);
+    jest.mocked(validateToken).mockResolvedValue(true);
 
     db = new Database(':memory:');
     initializeClaimSessionsTable(db);
@@ -192,6 +195,47 @@ describe('df-claim-handler — Persistent Store First', () => {
     const restoredBinding = getActiveBinding(db, userId);
     expect(restoredBinding).toBeDefined();
     expect(restoredBinding?.openid).toBe('openid-sql-err');
+  });
+
+  /** Lấy trạng thái claim session hiện tại của một mã */
+  const getSessionStatus = (code: string): string =>
+    (db.prepare('SELECT status FROM df_claim_sessions WHERE code = ?').get(code) as { status: string })
+      .status;
+
+  it('SEC: token Garena không hợp lệ → 401, KHÔNG ghi binding và KHÔNG đốt claim code', async () => {
+    jest.mocked(validateToken).mockResolvedValue(false);
+    createClaimSession(db, 'FAKETK', 'user-fake', Date.now() + 600000);
+
+    const result = await handleClaim(
+      { code: 'FAKETK', openid: 'victim-openid', token: 'fake-token' },
+      db,
+      mockClient,
+    );
+
+    expect(result.status).toBe(401);
+    expect(result.body.error).toBe(INVALID_TOKEN_MESSAGE);
+    expect(getActiveBinding(db, 'user-fake')).toBeUndefined();
+    expect(getSessionStatus('FAKETK')).toBe('pending');
+  });
+
+  it('SEC: claim code không tồn tại thì KHÔNG gọi API Garena (tránh bị lợi dụng làm proxy)', async () => {
+    await handleClaim({ code: 'NOCODE', openid: 'o', token: 't' }, db, mockClient);
+    expect(validateToken).not.toHaveBeenCalled();
+  });
+
+  it('khi MongoDB lỗi (503): claim code được trả về pending để user thử lại', async () => {
+    (mongoModule.isMongoConnected as jest.Mock).mockReturnValue(true);
+    (mongoModule.upsertAccountBindingToMongo as jest.Mock).mockResolvedValueOnce(false);
+    createClaimSession(db, 'RETRY1', 'user-retry', Date.now() + 600000);
+
+    const result = await handleClaim(
+      { code: 'RETRY1', openid: 'openid-retry', token: 'token-retry' },
+      db,
+      mockClient,
+    );
+
+    expect(result.status).toBe(503);
+    expect(getSessionStatus('RETRY1')).toBe('pending');
   });
 
   it('BUG-01: chặn nếu Garena account đã bị link bởi Discord ID khác và KHÔNG đốt cháy claim code', async () => {
