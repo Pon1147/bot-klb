@@ -201,7 +201,7 @@ export function buildAnnouncementContainer(
       '• Tự động dọn dẹp tin nhắn cũ trước khi đăng bài mới, giữ kênh luôn ngăn nắp.',
       '',
       '### 4. ⚙️ Phân Luồng Kênh Quản Trị & Tra Cứu',
-      '• `/df code setchannel`: Thiết lập kênh nhận mật mã hòm đồ két sắt hàng ngày (08:00 sáng).',
+      '• `/df code setchannel`: Thiết lập kênh nhận mật mã hòm đồ két sắt hàng ngày (giờ gửi chỉnh bằng `/df code settime`).',
       '• `/config bot setannouncechannel`: Thiết lập kênh nhận thông báo cập nhật của bot.',
       '• `/df help`: Xem toàn bộ danh sách lệnh và hướng dẫn cài đặt tiện ích đồng bộ tài khoản.',
       '',
@@ -215,10 +215,8 @@ export function buildAnnouncementContainer(
     [
       {
         type: ComponentType.Container,
-        components: [
-          { type: ComponentType.TextDisplay, content },
-          { type: ComponentType.Separator, accentColor: COLORS.INFO },
-        ],
+        accent_color: COLORS.INFO,
+        components: [{ type: ComponentType.TextDisplay, content }],
       },
     ],
     MessageFlags.IsComponentsV2,

@@ -37,10 +37,8 @@ export function buildGuildWelcomeContainer(guildName: string): BuildContainerRes
     [
       {
         type: ComponentType.Container,
-        components: [
-          { type: ComponentType.TextDisplay, content },
-          { type: ComponentType.Separator, accentColor: COLORS.DF },
-        ],
+        accent_color: COLORS.DF,
+        components: [{ type: ComponentType.TextDisplay, content }],
       },
     ],
     MessageFlags.IsComponentsV2,

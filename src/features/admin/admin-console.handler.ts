@@ -34,7 +34,8 @@ import {
 } from './admin-console.session.js';
 import { cloneDefaultSettings } from '../../config/default.settings.js';
 import { cloneContainerSettings } from '../container/container-session.js';
-import { resolveUserLocale } from '../../infrastructure/i18n/locale-resolver.js';
+import { resolveUserLocale, SupportedLocale } from '../../infrastructure/i18n/locale-resolver.js';
+import { t } from '../../infrastructure/i18n/i18n.service.js';
 import { buildContainer } from '../../utils/container.utils.js';
 import { createLogger } from '../../utils/logger.js';
 
@@ -90,7 +91,7 @@ async function sendTestNoticeCard(
   guild: Guild,
   settingsService: SettingsService,
   type: NoticeType,
-  isEn: boolean,
+  locale: SupportedLocale,
 ): Promise<void> {
   const settings = settingsService.get(guild.id);
   const tabData = settings[type];
@@ -104,9 +105,7 @@ async function sendTestNoticeCard(
 
   if (!channelId) {
     await interaction.reply({
-      content: isEn
-        ? `⚠️ ${typeNames[type].en} announcement channel is not configured yet. Please select a channel first!`
-        : `⚠️ Chưa cài đặt kênh gửi thông báo ${typeNames[type].vi}. Vui lòng chọn kênh văn bản ở dropdown phía trên trước!`,
+      content: t('admin.notice_channel_not_set', { name: typeNames[type][locale] }, locale),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -115,9 +114,7 @@ async function sendTestNoticeCard(
   const targetChannel = guild.channels.cache.get(channelId);
   if (!targetChannel || !targetChannel.isTextBased()) {
     await interaction.reply({
-      content: isEn
-        ? `⚠️ Cannot access channel <#${channelId}>. Check bot permissions.`
-        : `⚠️ Bot không thể truy cập kênh <#${channelId}>. Vui lòng kiểm tra lại quyền của bot trong kênh.`,
+      content: t('admin.cannot_access_channel_check_bot', { channelId }, locale),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -135,15 +132,13 @@ async function sendTestNoticeCard(
     });
 
     await targetChannel.send({
-      components: testContainer.toJSON() as any,
+      components: testContainer.toJSON(),
       flags: MessageFlags.IsComponentsV2,
       files: testContainer.files,
     });
 
     await interaction.reply({
-      content: isEn
-        ? `✅ Successfully sent test ${typeNames[type].en} card to <#${channelId}>!`
-        : `✅ Đã gửi thiệp ${typeNames[type].vi} thử nghiệm thành công vào kênh <#${channelId}>!`,
+      content: t('admin.test_card_sent', { name: typeNames[type][locale], channelId }, locale),
       flags: MessageFlags.Ephemeral,
     });
   } catch (err) {
@@ -151,9 +146,7 @@ async function sendTestNoticeCard(
       error: err instanceof Error ? err.message : String(err),
     });
     await interaction.reply({
-      content: isEn
-        ? '❌ Failed to send test message. Check bot permissions in target channel.'
-        : '❌ Gửi tin nhắn thử nghiệm thất bại. Vui lòng kiểm tra quyền gửi tin nhắn của Bot.',
+      content: t('admin.failed_to_send_test_message', undefined, locale),
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -196,7 +189,6 @@ export async function handleAdminConsoleButton(
 
   const settingsService = resolveSettingsService(database, interaction.client?.database);
   const locale = resolveUserLocale({ locale: interaction.locale });
-  const isEn = locale === 'en';
 
   // 1. Nhóm Điều Hướng Chính và Làm Mới
   if (action === 'refresh') {
@@ -319,7 +311,7 @@ export async function handleAdminConsoleButton(
   if (action === 'test_welcome' || action.startsWith('test_notice_')) {
     const tab: NoticeType =
       action === 'test_welcome' ? 'welcome' : (action.replace('test_notice_', '') as NoticeType);
-    await sendTestNoticeCard(interaction, guild, settingsService, tab, isEn);
+    await sendTestNoticeCard(interaction, guild, settingsService, tab, locale);
     return { handled: true };
   }
 
@@ -486,11 +478,7 @@ export async function handleAdminConsoleButton(
 
   if (action === 'help') {
     await interaction.reply({
-      content: isEn
-        ? '📖 **Comprehensive Bot Delta User Guide:**\n' +
-          '• Run `/df help` to open the full 6-page interactive handbook.'
-        : '📖 **Cẩm nang hướng dẫn Bot Delta toàn tập:**\n' +
-          '• Gõ lệnh `/df help` để mở cẩm nang 6 trang hướng dẫn tra cứu game, thị trường và lệnh bot.',
+      content: t('admin.comprehensive_bot_delta_user_guide', undefined, locale),
       flags: MessageFlags.Ephemeral,
     });
     return { handled: true };
