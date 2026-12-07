@@ -83,14 +83,12 @@ export const claimRateLimiter = new SimpleRateLimiter(60_000, 10);
 export const payosWebhookRateLimiter = new SimpleRateLimiter(60_000, 60);
 
 /**
- * Trích xuất IP của client an toàn (hỗ trợ reverse proxy như Railway / Cloudflare).
+ * Trích xuất IP của client an toàn (bot chỉ chạy sau reverse proxy Railway).
+ * KHÔNG tin cf-connecting-ip: không có Cloudflare phía trước thì client tự giả header này
+ * để mỗi request một IP khác và né rate limit. Nếu sau này đặt Cloudflare trước bot,
+ * phải thêm cờ env rõ ràng mới được tin header đó.
  */
 function getClientIp(req: http.IncomingMessage): string {
-  // Ưu tiên IP thực do Cloudflare cung cấp nếu có
-  const cfIp = req.headers['cf-connecting-ip'];
-  if (typeof cfIp === 'string' && cfIp.trim()) {
-    return cfIp.trim();
-  }
   // Lấy IP cuối cùng do reverse proxy (Railway) gắn vào, tránh bị client spoof phần tử đầu
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string' && forwarded.trim()) {

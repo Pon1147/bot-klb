@@ -188,6 +188,30 @@ describe('http-server (Extension Relay & Health Check)', () => {
     expect(blockedRes.status).toBe(429);
   });
 
+  it('POST /api/v1/auth/claim không bị bypass rate limit khi client giả header cf-connecting-ip (bot chỉ chạy sau Railway)', async () => {
+    (claimHandlerModule.handleClaim as jest.Mock).mockResolvedValue({
+      status: 200,
+      body: { ok: true },
+    });
+
+    // Cùng một IP thật (X-Forwarded-For do Railway gắn), mỗi request giả một cf-connecting-ip khác nhau
+    const send = (i: number) =>
+      fetch(`http://localhost:${port}/api/v1/auth/claim`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': '198.51.100.77',
+          'CF-Connecting-IP': `203.0.113.${i}`,
+        },
+        body: JSON.stringify({ code: `CF${i}`, openid: 'id', token: 'tok' }),
+      });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await send(i)).status).toBe(200);
+    }
+    expect((await send(10)).status).toBe(429);
+  });
+
   it('GET đường dẫn không xác định trả về 404', async () => {
     const res = await fetch(`http://localhost:${port}/api/unknown`);
     expect(res.status).toBe(404);
