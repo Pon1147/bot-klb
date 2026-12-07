@@ -8,7 +8,7 @@
 
 import Database from 'better-sqlite3';
 import { Client } from 'discord.js';
-import { atomicConsumeClaim } from '../database/df-claim.db.js';
+import { atomicConsumeClaim, releaseClaim } from '../database/df-claim.db.js';
 import {
   upsertAccountBinding,
   getActiveBinding,
@@ -18,7 +18,7 @@ import { upsertAccountBindingToMongo, isMongoConnected } from '../database/mongo
 import { encryptCredential } from './df-crypto.js';
 import { validateToken } from './deltaforce.api.js';
 import { createLogger } from '../utils/logger.js';
-import { INVALID_CLAIM_MESSAGE } from '../config/app.constants.js';
+import { INVALID_CLAIM_MESSAGE, INVALID_TOKEN_MESSAGE } from '../config/app.constants.js';
 
 const logger = createLogger('ClaimHandler');
 
@@ -160,6 +160,20 @@ export async function handleClaim(
     };
   }
 
+  // SEC: xác minh token với Garena TRƯỚC khi consume mã và ghi binding.
+  // Chặn việc gắn openid của người khác bằng token giả (chiếm trước tài khoản).
+  // Chỉ gọi khi mã còn pending để mã sai/đã dùng không biến endpoint thành proxy gọi Garena.
+  if (
+    claimRow.status === 'pending' &&
+    !(await validateToken({ openid, token, ts: parsed.ts, s: parsed.s, u: parsed.u }, openid))
+  ) {
+    logger.warn('Claim token không hợp lệ với Garena: openid=' + maskedOpenid);
+    return {
+      status: 401,
+      body: { ok: false, error: INVALID_TOKEN_MESSAGE },
+    };
+  }
+
   const discordId = atomicConsumeClaim(database, code);
   if (!discordId) {
     if (claimRow.status === 'consumed') {
@@ -198,6 +212,7 @@ export async function handleClaim(
     encrypted = encryptCredential(credBlob, discordId, openid);
   } catch (error) {
     logger.error('Encrypt failed: ' + (error instanceof Error ? error.message : String(error)));
+    releaseClaim(database, code); // Lưu thất bại → trả mã về pending để user thử lại
     return {
       status: 500,
       body: { ok: false, error: 'server_error' },
@@ -216,6 +231,7 @@ export async function handleClaim(
     });
     if (!mongoSuccess) {
       logger.error('Lỗi khi ghi binding lên MongoDB persistent store');
+      releaseClaim(database, code);
       return {
         status: 503,
         body: { ok: false, error: 'database_unavailable' },
@@ -237,6 +253,7 @@ export async function handleClaim(
     );
     if (!sqliteOk) {
       logger.error('Ghi SQLite runtime cache thất bại (changes === 0)');
+      releaseClaim(database, code);
       return {
         status: 500,
         body: { ok: false, error: 'server_error' },
@@ -244,6 +261,7 @@ export async function handleClaim(
     }
   } catch (error) {
     logger.error('DB write failed: ' + (error instanceof Error ? error.message : String(error)));
+    releaseClaim(database, code);
     return {
       status: 500,
       body: { ok: false, error: 'server_error' },

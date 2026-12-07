@@ -124,6 +124,19 @@ export function atomicConsumeClaim(database: Database.Database, code: string): s
 }
 
 /**
+ * Hoàn tác consume: đưa claim về 'pending' khi bước lưu binding thất bại,
+ * để user thử lại bằng cùng mã thay vì phải chạy /df link lại.
+ * Chỉ áp dụng cho mã đã 'consumed'; TTL (expires_at) vẫn giữ nguyên nên mã hết hạn vẫn bị từ chối.
+ */
+export function releaseClaim(database: Database.Database, code: string): void {
+  database
+    .prepare(
+      "UPDATE df_claim_sessions SET status = 'pending', consumed_at = NULL WHERE code = ? AND status = 'consumed'",
+    )
+    .run(code);
+}
+
+/**
  * Invalid tất cả pending claims của user (dùng khi user gọi /df-link start mới).
  */
 export function invalidateUserClaims(database: Database.Database, discordUserId: string): void {
