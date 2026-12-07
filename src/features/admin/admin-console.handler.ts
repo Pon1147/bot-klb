@@ -201,7 +201,13 @@ export async function handleAdminConsoleButton(
   // 1. Nhóm Điều Hướng Chính và Làm Mới
   if (action === 'refresh') {
     const freshSettings = settingsService.get(guild.id);
-    const container = buildAdminConsoleContainer(guild, freshSettings, callerUserId, locale);
+    const container = buildAdminConsoleContainer(
+      guild,
+      freshSettings,
+      callerUserId,
+      locale,
+      database ?? interaction.client?.database,
+    );
     const footerRow = buildAdminConsoleFooterRow(callerUserId, locale);
     await interaction.update({
       components: [...container.toJSON(), footerRow.toJSON()],
@@ -211,7 +217,13 @@ export async function handleAdminConsoleButton(
 
   if (action === 'back') {
     const freshSettings = settingsService.get(guild.id);
-    const container = buildAdminConsoleContainer(guild, freshSettings, callerUserId, locale);
+    const container = buildAdminConsoleContainer(
+      guild,
+      freshSettings,
+      callerUserId,
+      locale,
+      database ?? interaction.client?.database,
+    );
     const footerRow = buildAdminConsoleFooterRow(callerUserId, locale);
     await interaction.update({
       components: [...container.toJSON(), footerRow.toJSON()],
@@ -543,7 +555,13 @@ export async function handleAdminConsoleSelect(
         dfCodes: { channelId: selectedValue, enabled: true },
       });
       const freshSettings = settingsService.get(guild.id);
-      const container = buildAdminConsoleContainer(guild, freshSettings, callerUserId, locale);
+      const container = buildAdminConsoleContainer(
+        guild,
+        freshSettings,
+        callerUserId,
+        locale,
+        database ?? interaction.client?.database,
+      );
       const footerRow = buildAdminConsoleFooterRow(callerUserId, locale);
       await interaction.update({
         components: [...container.toJSON(), footerRow.toJSON()],
@@ -556,7 +574,13 @@ export async function handleAdminConsoleSelect(
         welcome: { channelId: selectedValue, enabled: true },
       });
       const freshSettings = settingsService.get(guild.id);
-      const container = buildAdminConsoleContainer(guild, freshSettings, callerUserId, locale);
+      const container = buildAdminConsoleContainer(
+        guild,
+        freshSettings,
+        callerUserId,
+        locale,
+        database ?? interaction.client?.database,
+      );
       const footerRow = buildAdminConsoleFooterRow(callerUserId, locale);
       await interaction.update({
         components: [...container.toJSON(), footerRow.toJSON()],
