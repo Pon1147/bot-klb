@@ -9,6 +9,7 @@ import {
   PermissionFlagsBits,
   TextChannel,
 } from 'discord.js';
+import { randomBytes } from 'node:crypto';
 import Database from 'better-sqlite3';
 import {
   claimKeoOrder,
@@ -727,8 +728,8 @@ export async function handleKeoModal(
     return { handled: true };
   }
 
-  const orderId =
-    `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+  // Hậu tố ngẫu nhiên bằng CSPRNG (32 bit) thay Math.random để giảm va chạm khóa chính khi 2 đơn cùng mili giây
+  const orderId = `${Date.now().toString(36)}${randomBytes(4).toString('hex')}`.toUpperCase();
   const now = Date.now();
 
   const newOrder: KeoOrderRecord = {
