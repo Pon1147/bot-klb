@@ -37,6 +37,8 @@ function classifyCodes(state) {
 }
 
 const DEFAULT_CODES = [
+  'DFTEATOP',
+  'DFVN2Q9C7X4N',
   'AnkhHZxYCg4UzdB9wmMx',
   'tgGkL8xY2jX7uqzP3v8P',
   'DFWKLUCK95',
@@ -44,7 +46,6 @@ const DEFAULT_CODES = [
   'DFVNL5T8M2K9',
   'DFCRLKAD84',
   'DFAMMO4284',
-  'DFVN2Q9C7X4N',
   'dJ8qArxYTQDbjzVc2WQw',
   'ga_aurora',
   'ga_deltainto2027',

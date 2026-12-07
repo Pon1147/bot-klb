@@ -1,9 +1,11 @@
 /**
- * Danh sách 210 mã Giftcode Garena Delta Force tân thủ.
+ * Danh sách 211 mã Giftcode Garena Delta Force tân thủ.
  * Tự động đồng bộ từ DEFAULT_CODES trong garena-redeem-code/popup/popup.js
  * bởi scripts/package-extension.ts.
  */
 export const STARTER_GIFT_CODES: readonly string[] = [
+  'DFTEATOP',
+  'DFVN2Q9C7X4N',
   'AnkhHZxYCg4UzdB9wmMx',
   'tgGkL8xY2jX7uqzP3v8P',
   'DFWKLUCK95',
@@ -11,7 +13,6 @@ export const STARTER_GIFT_CODES: readonly string[] = [
   'DFVNL5T8M2K9',
   'DFCRLKAD84',
   'DFAMMO4284',
-  'DFVN2Q9C7X4N',
   'dJ8qArxYTQDbjzVc2WQw',
   'ga_aurora',
   'ga_deltainto2027',
