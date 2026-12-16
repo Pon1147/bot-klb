@@ -66,6 +66,7 @@ temp/
 .claude/*
 !.claude/skills/
 .agents/
+.archify/
 LAZY-SENIOR-DEV-REPORT.md
 docs/superpowers/
 docs/plans/
